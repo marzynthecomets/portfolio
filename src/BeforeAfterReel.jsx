@@ -32,10 +32,19 @@ function unionOf(zones) {
 // or to the right of them for the callout (whichever allows more zoom).
 const RESERVE = { w: CALLOUT_W + 28, h: 128 + 24 };
 
-// The whole frame, centered.
-function wideCamera(frame, W, H) {
-  const s = Math.min(W / frame.w, H / frame.h) * 0.96;
-  return { s, tx: (W - frame.w * s) / 2, ty: (H - frame.h * s) / 2, side: "below" };
+// Establishing shot. Full pages fill the stage's width, centered vertically
+// on the zone the camera is about to push into; small frames (a single card)
+// are shown whole.
+function wideCamera(frame, W, H, zones) {
+  const contain = Math.min(W / frame.w, H / frame.h);
+  const s = frame.w >= 800 ? W / frame.w : contain * 0.92;
+  const span = frame.h * s;
+  let ty = (H - span) / 2;
+  if (span > H && zones) {
+    const [, y, , h] = unionOf(zones);
+    ty = Math.min(0, Math.max(H - span, H / 2 - (y + h / 2) * s));
+  }
+  return { s, tx: (W - frame.w * s) / 2, ty, side: "below" };
 }
 
 function camera(frame, zones, W, H) {
@@ -350,7 +359,10 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const cams = useMemo(() => {
     if (!W) return {};
     const out = {};
-    for (const key of new Set(beats.map((b) => b.frame))) out[key] = wideCamera(frames[key], W, H);
+    for (const key of new Set(beats.map((b) => b.frame))) {
+      const upcoming = beats.slice(i).find((b) => b.frame === key) || beats.find((b) => b.frame === key);
+      out[key] = wideCamera(frames[key], W, H, upcoming.zones);
+    }
     // Park the next frame where it will open, so a cut lands without a jump.
     const next = beats[i + 1];
     if (next && next.frame !== beat.frame && !needsWide(beats, i + 1)) out[next.frame] = camera(frames[next.frame], next.zones, W, H);

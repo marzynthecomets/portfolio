@@ -389,11 +389,16 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       const upcoming = beats.slice(i).find((b) => b.frame === key) || beats.find((b) => b.frame === key);
       out[key] = wideCamera(frames[key], W, H, upcoming.zones);
     }
-    // Park the next frame where it will open, so a cut lands without a jump.
-    const next = beats[i + 1];
-    if (next && next.frame !== beat.frame && !needsWide(beats, i + 1)) out[next.frame] = camera(frames[next.frame], next.zones, W, H);
+    // The outgoing frame holds still while it fades out. Once it's hidden
+    // (by the time this beat is lit), park the next frame where it will open,
+    // so the following cut or wipe lands without any camera move.
     const prev = beats[i - 1];
     if (prev && prev.frame !== beat.frame) out[prev.frame] = camera(frames[prev.frame], prev.zones, W, H);
+    const next = beats[i + 1];
+    const prevStillFading = prev && next && prev.frame === next.frame && phase !== "lit";
+    if (next && next.frame !== beat.frame && !needsWide(beats, i + 1) && !prevStillFading) {
+      out[next.frame] = camera(frames[next.frame], next.zones, W, H);
+    }
     out[beat.frame] = phase === "wide" && !reduced ? out[beat.frame] : zoomCam;
     return out;
   }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam]);

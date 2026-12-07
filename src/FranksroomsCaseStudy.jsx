@@ -542,7 +542,16 @@ export default function FranksroomsCaseStudy() {
           Helping current and future New Yorkers find sublets that fit their needs.
         </p>
       </header>
-      <Placeholder h={isMobile ? 220 : 410} style={{ borderRadius: 4 }} />
+      {/* Band color matches the video's own background, so wide screens show no seam. */}
+      <div style={{ background: "#001E43", lineHeight: 0 }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", aspectRatio: "1280 / 410" }}>
+          <StudyVideo
+            src="/franksrooms/header.mp4"
+            poster="/franksrooms/header-poster.webp"
+            alt="A FranksRooms listing card for a Bushwick room pops up in front of a row of Brooklyn brownstones."
+          />
+        </div>
+      </div>
       <div style={{ background: LIME }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", padding: isMobile ? "36px 20px" : "60px 120px", display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 28 : 130, boxSizing: "border-box" }}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>

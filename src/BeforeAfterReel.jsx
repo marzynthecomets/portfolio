@@ -47,18 +47,16 @@ function calloutSide(R, W, H, prefer) {
 
 // Single cards get one steady framing (the whole card, same scale for every
 // card), so card steps only move the highlight, never the camera.
+let CARD_MAX_H = 0; // tallest card, so every card sits at the same top edge
 function cardScale(frames, W, H) {
   const cards = Object.values(frames).filter((f) => f.w < 800);
   if (!cards.length) return 1;
-  return 0.92 * Math.min(...cards.map((f) => Math.min(W / f.w, H / f.h)).concat([H / Math.min(...cards.map((f) => f.h))]));
+  CARD_MAX_H = Math.max(...cards.map((f) => f.h));
+  return 0.9 * Math.min(...cards.map((f) => Math.min(W / f.w, H / f.h)));
 }
-function cardCamera(frame, W, H, cs, zones) {
-  const span = frame.h * cs;
-  let ty = (H - span) / 2;
-  if (span > H && zones) {
-    const [, y, , h] = unionOf(zones);
-    ty = Math.min(0, Math.max(H - span, H / 2 - (y + h / 2) * cs));
-  }
+function cardCamera(frame, W, H, cs) {
+  // Center on the tallest card; shorter cards share its top edge.
+  const ty = (H - (CARD_MAX_H || frame.h) * cs) / 2;
   // Leave room on the right for callouts when the stage is wide enough.
   const room = W - frame.w * cs >= CALLOUT_W + 60 ? CALLOUT_W + 24 : 0;
   return { s: cs, tx: (W - frame.w * cs - room) / 2, ty };

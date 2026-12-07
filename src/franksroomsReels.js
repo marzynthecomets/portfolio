@@ -6,7 +6,7 @@
 const BASE = "/franksrooms";
 
 export const FRAMES = {
-  beforeResults: { src: `${BASE}/before-results.webp`, w: 880, h: 740 },
+  beforeResults: { src: `${BASE}/before-results.webp`, w: 880, h: 813 },
   afterResults: { src: `${BASE}/after-results.webp`, w: 880, h: 990 },
   beforeCard: { src: `${BASE}/before-card.webp`, w: 423, h: 469 },
   afterCard: { src: `${BASE}/after-card.webp`, w: 423, h: 535 },

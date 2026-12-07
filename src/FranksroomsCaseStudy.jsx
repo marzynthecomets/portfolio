@@ -182,6 +182,34 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
   );
 }
 
+// The Brief drawing: a tangled line untangles into a clean path, then icons
+// for each step (search, listing, profile, message) pop in. The SVG animates
+// itself once from the moment it loads, so we only hand it a src once it's on
+// screen. With reduced motion we show the finished frame instead.
+function BriefArt() {
+  const ref = useRef(null);                       // the wrapper we watch
+  const reduced = usePrefersReducedMotion();      // user's motion setting
+  const [seen, setSeen] = useState(false);        // has it scrolled into view yet?
+  useEffect(() => {
+    const el = ref.current;
+    // No observer support: just start right away.
+    if (!el || reduced || typeof IntersectionObserver === "undefined") { setSeen(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setSeen(true); io.disconnect(); }   // play once, then stop watching
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
+  // Which file to show: still frame, animated version, or nothing yet.
+  const src = reduced ? "/franksrooms/brief/brief-static.svg" : seen ? "/franksrooms/brief/brief.svg" : null;
+  return (
+    // aspectRatio holds the space open before the image loads, so nothing jumps.
+    <div ref={ref} style={{ width: "100%", maxWidth: 405, aspectRatio: "405 / 372", margin: "0 auto" }}>
+      {src && <img src={src} alt="" width={405} height={372} style={{ width: "100%", height: "auto", display: "block" }} />}
+    </div>
+  );
+}
+
 // Study videos play muted on a loop while on screen. With reduced motion they
 // stay on the still frame and get standard controls instead.
 function StudyVideo({ src, poster, alt }) {
@@ -639,7 +667,7 @@ export default function FranksroomsCaseStudy() {
               <Lead isMobile={isMobile}><b>Our goal?</b></Lead>
               <Lead isMobile={isMobile}>Connect more seekers with listings that fit their needs and turn empty rooms and apartments into homes.</Lead>
             </div>
-            <div style={{ flex: 1, width: "100%" }}><Placeholder h={isMobile ? 240 : 372} style={{ borderRadius: 0 }} /></div>
+            <div style={{ flex: 1, width: "100%" }}><BriefArt /></div>
           </div>
         </Band>
 

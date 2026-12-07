@@ -89,6 +89,37 @@ function isSwap(beats, n) {
   return a.kind === "before" && b.kind === "after" && a.frame !== b.frame && pageType(a.frame) === pageType(b.frame);
 }
 
+// Plan every beat's camera up front so moves only happen when they mean
+// something:
+// - a before and its after that sit in roughly the same place share one
+//   framing (covering both), so the wipe swaps the page and nothing moves;
+// - a step to another area of the same page holds the camera if the new
+//   highlight (plus room for its callout) is already comfortably in view.
+function planCameras(beats, frames, W, H) {
+  const own = beats.map((b) => camera(frames[b.frame], b.zones, W, H));
+  const cams = own.slice();
+  for (let n = 1; n < beats.length; n++) {
+    if (!isSwap(beats, n)) continue;
+    const a = beats[n - 1], b = beats[n];
+    const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H);
+    if (shared.s >= 0.75 * Math.min(own[n - 1].s, own[n].s)) cams[n - 1] = cams[n] = shared;
+  }
+  for (let n = 1; n < beats.length; n++) {
+    const a = beats[n - 1], b = beats[n];
+    if (a.frame !== b.frame || isSwap(beats, n)) continue;
+    const c = cams[n - 1];
+    const R = screenRect(b.zones, c);
+    const m = 16;
+    const inView = R.l >= m && R.t >= m && R.r <= W - m && R.b <= H - m;
+    const roomBelow = R.b + 12 + 110 <= H - m;
+    const roomRight = R.r + 12 + CALLOUT_W <= W - m;
+    if (inView && (roomBelow || roomRight) && c.s >= 0.55 * own[n].s) {
+      cams[n] = { ...c, side: roomBelow ? "below" : "right" };
+    }
+  }
+  return cams;
+}
+
 function readTime(text) {
   return Math.min(7000, 2600 + text.length * 38);
 }
@@ -119,7 +150,7 @@ function useWidth(ref) {
   return w;
 }
 
-function Layer({ id, frame, visible, cam, zones, kind, dimmed, reduced, z, clip, clipMs }) {
+function Layer({ id, frame, visible, cam, zones, kind, dimmed, reduced, z, clip, clipMs, instant }) {
   const ring = KIND[kind].ring;
   const stroke = 2.5 / cam.s;
   const r = 6 / cam.s + 4;
@@ -143,7 +174,7 @@ function Layer({ id, frame, visible, cam, zones, kind, dimmed, reduced, z, clip,
         height: frame.h,
         transformOrigin: "0 0",
         transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.s})`,
-        transition: reduced ? "none" : `transform ${MOVE_MS}ms cubic-bezier(.65,0,.35,1), opacity 450ms ease`,
+        transition: reduced || instant ? "none" : `transform ${MOVE_MS}ms cubic-bezier(.65,0,.35,1), opacity 450ms ease`,
         opacity: visible ? 1 : 0,
         willChange: "transform, opacity",
       }}
@@ -326,6 +357,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const started = useRef(false);
   const beat = beats[i];
   const atEnd = i === beats.length - 1;
+  const plan = useMemo(() => (W ? planCameras(beats, frames, W, H) : null), [beats, frames, W, H]);
   const newPage = needsWide(beats, i);
   const swap = isSwap(beats, i);
   // Until this beat's effect runs, derive its opening phase so the previous
@@ -364,10 +396,11 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       // Wipe to the after at the before's framing, then move to the change.
       setPhase("wipe0");
       timers.push(setTimeout(() => setPhase("wipe"), 40)); // let the closed clip paint once
-      timers.push(setTimeout(push, 40 + WIPE_MS + 250));
+      const samePlace = plan && plan[i] === plan[i - 1];
+      timers.push(setTimeout(samePlace ? () => setPhase("lit") : push, 40 + WIPE_MS + (samePlace ? 150 : 250)));
     } else push();
     return () => timers.forEach(clearTimeout);
-  }, [i, reduced, kick, newPage, swap]);
+  }, [i, reduced, kick, newPage, swap, plan]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -381,7 +414,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
 
   // The active layer is wide or pushed in; the outgoing layer keeps its last
   // camera so it fades out without moving; every other layer waits wide.
-  const zoomCam = useMemo(() => (W ? camera(frames[beat.frame], beat.zones, W, H) : null), [W, H, frames, beat]);
+  const zoomCam = plan ? plan[i] : null;
   const cams = useMemo(() => {
     if (!W) return {};
     const out = {};
@@ -393,18 +426,18 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
     // (by the time this beat is lit), park the next frame where it will open,
     // so the following cut or wipe lands without any camera move.
     const prev = beats[i - 1];
-    if (prev && prev.frame !== beat.frame) out[prev.frame] = camera(frames[prev.frame], prev.zones, W, H);
+    if (prev && prev.frame !== beat.frame) out[prev.frame] = plan[i - 1];
     const next = beats[i + 1];
     const prevStillFading = prev && next && prev.frame === next.frame && phase !== "lit";
     if (next && next.frame !== beat.frame && !needsWide(beats, i + 1) && !prevStillFading) {
       // A coming wipe starts on this beat's framing; a plain cut on its own.
-      out[next.frame] = isSwap(beats, i + 1) ? zoomCam : camera(frames[next.frame], next.zones, W, H);
+      out[next.frame] = isSwap(beats, i + 1) ? zoomCam : plan[i + 1];
     }
     // A wipe opens on the before's exact framing; the camera moves after.
-    const beforeCam = swap ? camera(frames[prev.frame], prev.zones, W, H) : null;
+    const beforeCam = swap ? plan[i - 1] : null;
     out[beat.frame] = reduced ? zoomCam : phase === "wide" ? out[beat.frame] : wiping ? beforeCam : zoomCam;
     return out;
-  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swap, wiping]);
+  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swap, wiping, plan]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
 
@@ -466,6 +499,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
                 z={active ? 2 : outgoing ? 1 : 0}
                 clip={active && swap && !reduced ? (phase === "wipe0" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}
                 clipMs={active && phase === "wipe" ? WIPE_MS : 0}
+                instant={swap && !wiping && beats[i - 1].frame === key}
               />
             );
           })}

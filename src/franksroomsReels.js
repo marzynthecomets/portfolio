@@ -108,7 +108,7 @@ export const LOCATION_REEL = {
     {
       frame: "beforeCard",
       kind: "before",
-      zones: [[14, 14, 84, 20]],
+      zones: [[14, 14, 77, 20]],
       text: "The location tag sat on top of the photo, and eye-tracking showed participants skipping right past it.",
     },
     {

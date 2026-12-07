@@ -106,7 +106,7 @@ def scenario2(anim):
     for y in (24, 60, 96):
         o.append(f'<line x1="0" y1="{y + 6}" x2="217" y2="{y - 6}" stroke="{NAVY}" stroke-width="1" stroke-opacity=".16"/>')
 
-    px, py = 108.5, 70          # the pin's tip: centered; rings and dots work off this point
+    px, py = 108.5, 67          # the pin's tip: centered; rings and dots work off this point
     # Ripple rings: each grows out from the pin, then settles as a faint ring.
     # (radius, opacity it settles at)
     rings = [(16, .55), (29, .35), (42, .18)]
@@ -121,14 +121,6 @@ def scenario2(anim):
                      f'<animate attributeName="opacity" values="0;1;{op}" keyTimes="0;0.15;1" begin="{t:.2f}s" dur="0.7s" fill="freeze"/></circle>')
         else:
             o.append(base + f' r="{r}" opacity="{op}"/>')
-
-    # Office building (where Annie interns), up and to the right of the pin.
-    bx, by = 160, 22
-    o.append(f'<rect x="{bx}" y="{by}" width="26" height="36" rx="2" {line(fill="#FFFFFF")}/>')
-    for r in range(3):
-        for c in range(2):
-            o.append(f'<rect x="{bx+5+c*10}" y="{by+5+r*9}" width="6" height="5" rx="1" fill="{SANDY}"/>')
-    o.append(f'<rect x="{bx+10}" y="{by+29}" width="6" height="7" fill="{NAVY}"/>')
 
     # Listings near the pin: small lime dots that pop in one by one.
     # (dx, dy) offsets from the pin's tip, picked to sit between the rings.

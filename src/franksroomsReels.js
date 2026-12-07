@@ -11,6 +11,8 @@ export const FRAMES = {
   beforeCard: { src: `${BASE}/before-card.webp`, w: 423, h: 469 },
   afterCard: { src: `${BASE}/after-card.webp`, w: 423, h: 535 },
   beforeListing: { src: `${BASE}/before-listing.webp`, w: 880, h: 1200 },
+  // Recreated from a screenshot of the live profile page, filled with Daniela's answers.
+  beforeLifestyle: { src: `${BASE}/before-lifestyle.webp`, w: 1288, h: 644 },
   afterListing: { src: `${BASE}/after-listing.webp`, w: 880, h: 1602 },
 };
 
@@ -162,7 +164,7 @@ export const WELCOME_REEL = {
       frame: "beforeListing",
       kind: "before",
       zones: [[240, 785, 343, 62]],
-      text: "“Suitable for” was three vague tags near the bottom. 7 of 10 participants struggled to find who was welcome.",
+      text: "“Suitable for” was buried near the bottom of the listing, so 7 of 10 participants struggled to find who was welcome.",
     },
     {
       frame: "afterListing",
@@ -174,13 +176,33 @@ export const WELCOME_REEL = {
       frame: "afterListing",
       kind: "after",
       zones: [[341, 435, 393, 246]],
-      text: "The lister’s profile lives on the listing now, with a match score and who they’re looking for.",
+      text: "Info about the lister now sits near the top of the listing, so you see who you’d live with without digging.",
     },
     {
       frame: "afterListing",
       kind: "after",
+      click: [547, 531, 68, 21], // "View profile" on the listing card
       zones: [[147, 975, 587, 545]],
-      text: "Lifestyle and values are grouped to scan at a glance, and you meet the other roommates too.",
+      text: "The full profile now lives right on the listing instead of behind another click.",
+    },
+    {
+      frame: "beforeLifestyle",
+      kind: "before",
+      zones: [[243, 130, 377, 24], [243, 169, 377, 24]],
+      text: "Each answer tag sat far across the card from its label, which may be why seekers missed lister responses.",
+    },
+    {
+      frame: "afterListing",
+      kind: "after",
+      swap: true,
+      zones: [[351, 1148, 330, 214]],
+      text: "Answers now sit right beside their labels, minus the extra borders and colored tags, so preferences read at a glance.",
+    },
+    {
+      frame: "afterListing",
+      kind: "after",
+      zones: [[352, 1380, 365, 118]],
+      text: "You meet the other roommates too, not just the lister.",
     },
   ],
 };

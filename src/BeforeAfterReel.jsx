@@ -13,6 +13,7 @@ const MAX_ZOOM = 1.8; // screen px per frame px, at an 880px-wide stage
 const MOVE_MS = 1000;
 const WIDE_MS = 1300; // hold on the whole page before pushing in
 const WIPE_MS = 700; // lime wipe from a before to its after
+const CURSOR_MS = 900; // cursor glide to a button before a click
 const RING = 6; // highlight ring offset around a zone, in frame px
 const CALLOUT_W = 290;
 const CALLOUT_H = 150; // typical callout height at 17px text, used for planning
@@ -54,7 +55,10 @@ function wideCamera(frame, W, H, zones, mode = "top") {
     const s = contain * 0.92;
     return { s, tx: (W - frame.w * s) / 2, ty: (H - frame.h * s) / 2, side: "below" };
   }
-  if (mode === "top" || !zones) return { s: W / frame.w, tx: 0, ty: 0, side: "below" };
+  if (mode === "top" || !zones) {
+    const s = W / frame.w;
+    return { s, tx: 0, ty: frame.h * s < H ? (H - frame.h * s) / 2 : 0, side: "below" };
+  }
   const [, y, , h] = unionOf(zones);
   const s = Math.min(W / frame.w, H / (h + PAD * 4));
   const span = frame.h * s;
@@ -114,15 +118,20 @@ function camera(frame, zones, W, H, opts = {}) {
 const pageType = (frame) => frame.replace(/^(before|after)/, "");
 function needsWide(beats, n) {
   if (n === 0 || beats[n].wide) return true;
+  if (isSwap(beats, n)) return false;
   return pageType(beats[n - 1].frame) !== pageType(beats[n].frame);
 }
 
-// A before followed by its after on the same kind of page: swap with a wipe.
+// A before followed by its after: swap with a wipe. Normally both are the same
+// kind of page; a step marked `swap` wipes across different pages too (a
+// "cross" swap), landing straight on the after's own framing.
 function isSwap(beats, n) {
   if (n === 0) return false;
   const a = beats[n - 1], b = beats[n];
-  return a.kind === "before" && b.kind === "after" && a.frame !== b.frame && pageType(a.frame) === pageType(b.frame);
+  if (!(a.kind === "before" && b.kind === "after" && a.frame !== b.frame)) return false;
+  return b.swap || pageType(a.frame) === pageType(b.frame);
 }
+const isCross = (beats, n) => isSwap(beats, n) && pageType(beats[n - 1].frame) !== pageType(beats[n].frame);
 
 // Plan every beat's camera up front so moves only happen when they mean
 // something:
@@ -137,7 +146,7 @@ function planCameras(beats, frames, W, H) {
   const cams = own.slice();
   const far = beats.map(() => false);
   for (let n = 1; n < beats.length; n++) {
-    if (!isSwap(beats, n)) continue;
+    if (!isSwap(beats, n) || isCross(beats, n)) continue;
     const a = beats[n - 1], b = beats[n];
     const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H, { inside: a.inside && b.inside });
     if (shared.s >= 0.75 * Math.max(own[n - 1].s, own[n].s)) {
@@ -357,6 +366,50 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
   );
 }
 
+// A pointer that glides in from below-right to a button and clicks it.
+function Cursor({ rect, phase }) {
+  const tx = (rect.l + rect.r) / 2, ty = (rect.t + rect.b) / 2;
+  const at = phase !== "cursor0";
+  return (
+    <>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          zIndex: 5,
+          transform: `translate(${at ? tx : tx + 140}px, ${at ? ty : ty + 110}px) scale(${phase === "click" ? 0.86 : 1})`,
+          transition: phase === "cursor0" ? "none" : `transform ${phase === "click" ? 120 : CURSOR_MS}ms cubic-bezier(.45,0,.25,1)`,
+          transformOrigin: "0 0",
+          pointerEvents: "none",
+          filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+        }}
+      >
+        <svg width="26" height="30" viewBox="0 0 26 30">
+          <path d="M2 2 L2 24 L8 18.5 L12 28 L16 26.3 L12 17 L20 17 Z" fill="#111" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: tx - 22,
+          top: ty - 22,
+          width: 44,
+          height: 44,
+          zIndex: 4,
+          borderRadius: "50%",
+          border: `3px solid ${C.lime100}`,
+          opacity: phase === "click" ? 0 : 0.9,
+          transform: `scale(${phase === "click" ? 1.6 : 0.2})`,
+          transition: phase === "click" ? "transform 420ms ease-out, opacity 420ms ease-out" : "none",
+          visibility: phase === "click" ? "visible" : "hidden",
+          pointerEvents: "none",
+        }}
+      />
+    </>
+  );
+}
+
 const btnStyle = (ink) => ({
   appearance: "none",
   border: `1.5px solid ${ink}`,
@@ -403,9 +456,11 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const newPage = needsWide(beats, i);
   const swap = isSwap(beats, i);
   const far = !!(planned && planned.far[i]);
+  const cross = isCross(beats, i);
+  const clicks = !!beat.click && !newPage && !swap && !reduced;
   // Until this beat's effect runs, derive its opening phase so the previous
   // beat's "lit" state never flashes on the new one.
-  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? (far ? "pull" : "wipe0") : "push";
+  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? (far ? "pull" : "wipe0") : clicks ? "cursor0" : "push";
   const lit = phase === "lit";
   const wiping = phase === "wipe0" || phase === "wipe";
   const swapping = swap && (wiping || phase === "pull");
@@ -443,11 +498,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       setPhase(far ? "pull" : "wipe0");
       if (far) timers.push(setTimeout(() => setPhase("wipe0"), pull));
       timers.push(setTimeout(() => setPhase("wipe"), pull + 40)); // let the closed clip paint once
-      const samePlace = plan && plan[i] === plan[i - 1];
+      const samePlace = cross || (plan && plan[i] === plan[i - 1]);
       timers.push(setTimeout(samePlace ? () => setPhase("lit") : push, pull + 40 + WIPE_MS + (samePlace ? 150 : 300)));
+    } else if (clicks) {
+      // A cursor glides to the button, clicks, then the camera follows.
+      setPhase("cursor0");
+      timers.push(setTimeout(() => setPhase("cursor"), 40));
+      timers.push(setTimeout(() => setPhase("click"), 40 + CURSOR_MS));
+      timers.push(setTimeout(push, 40 + CURSOR_MS + 450));
     } else push();
     return () => timers.forEach(clearTimeout);
-  }, [i, reduced, kick, newPage, swap, far, plan]);
+  }, [i, reduced, kick, newPage, swap, far, cross, clicks, plan]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -475,15 +536,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
     // Once it's hidden, park the next frame where it will open.
     const prevStillFading = prev && next && prev.frame === next.frame && phase !== "lit";
     if (next && next.frame !== beat.frame && !needsWide(beats, i + 1) && !prevStillFading) {
-      out[next.frame] = !isSwap(beats, i + 1) ? plan[i + 1] : planned.far[i + 1] ? farWide(i + 1) : zoomCam;
+      out[next.frame] = !isSwap(beats, i + 1) || isCross(beats, i + 1) ? plan[i + 1] : planned.far[i + 1] ? farWide(i + 1) : zoomCam;
     }
     if (reduced) out[beat.frame] = zoomCam;
     else if (phase === "wide") out[beat.frame] = wideCamera(frames[beat.frame], W, H);
     else if (swapping && far) out[prev.frame] = out[beat.frame] = farWide(i);
+    else if (swapping && cross) out[beat.frame] = zoomCam;
     else if (swapping) out[beat.frame] = plan[i - 1];
+    else if (phase === "cursor0" || phase === "cursor" || phase === "click") out[beat.frame] = plan[i - 1];
     else out[beat.frame] = zoomCam;
     return out;
-  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swapping, far, plan, planned]);
+  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swapping, far, cross, plan, planned]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
 
@@ -565,6 +628,9 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
               transition: phase === "wipe" ? `transform ${WIPE_MS}ms cubic-bezier(.65,0,.35,1)` : "none",
             }}
           />
+        )}
+        {W > 0 && clicks && plan && ["cursor0", "cursor", "click"].includes(phase) && (
+          <Cursor rect={screenRect([beat.click], plan[i - 1])} phase={phase} />
         )}
         {W > 0 && zoomCam && (
           <Callout

@@ -189,7 +189,7 @@ export const WELCOME_REEL = {
       frame: "beforeLifestyle",
       kind: "before",
       zones: [[243, 130, 377, 24], [243, 169, 377, 24]],
-      text: "Each answer tag sat far across the card from its label, which may be why seekers missed lister responses.",
+      text: "For the lifestyle section of the profile, each answer tag sat far across the card from its label, which may be why seekers missed lister responses.",
     },
     {
       frame: "afterListing",

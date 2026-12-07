@@ -69,8 +69,12 @@ function cardCamera(frame, W, H, cs) {
 function wideCamera(frame, W, H, zones, mode = "top", cs) {
   if (frame.w < 800) return { ...cardCamera(frame, W, H, cs || Math.min(W / frame.w, H / frame.h) * 0.92, zones), side: "below" };
   if (mode === "top" || !zones) {
-    const s = W / frame.w;
-    return { s, tx: 0, ty: frame.h * s < H ? (H - frame.h * s) / 2 : 0, side: "below" };
+    // Cover the stage: fill the width, or the height if the page is short,
+    // so a wide shot never shows background.
+    const s = Math.max(W / frame.w, H / frame.h);
+    const tx = (W - frame.w * s) / 2;
+    if (frame.h * s <= H + 1 || !zones) return { s, tx, ty: 0, side: "below" };
+    return { s, tx, ty: 0, side: "below" };
   }
   const [, y, , h] = unionOf(zones);
   const s = Math.min(W / frame.w, H / (h + PAD * 4));

@@ -361,10 +361,10 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       setPhase("wide");
       if (kick > 0) timers.push(setTimeout(push, WIDE_MS));
     } else if (swap) {
+      // Wipe to the after at the before's framing, then move to the change.
       setPhase("wipe0");
-      // Let the closed clip paint once, then open it.
-      timers.push(setTimeout(() => setPhase("wipe"), 40));
-      timers.push(setTimeout(() => setPhase("lit"), 40 + WIPE_MS + 150));
+      timers.push(setTimeout(() => setPhase("wipe"), 40)); // let the closed clip paint once
+      timers.push(setTimeout(push, 40 + WIPE_MS + 250));
     } else push();
     return () => timers.forEach(clearTimeout);
   }, [i, reduced, kick, newPage, swap]);
@@ -397,11 +397,14 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
     const next = beats[i + 1];
     const prevStillFading = prev && next && prev.frame === next.frame && phase !== "lit";
     if (next && next.frame !== beat.frame && !needsWide(beats, i + 1) && !prevStillFading) {
-      out[next.frame] = camera(frames[next.frame], next.zones, W, H);
+      // A coming wipe starts on this beat's framing; a plain cut on its own.
+      out[next.frame] = isSwap(beats, i + 1) ? zoomCam : camera(frames[next.frame], next.zones, W, H);
     }
-    out[beat.frame] = phase === "wide" && !reduced ? out[beat.frame] : zoomCam;
+    // A wipe opens on the before's exact framing; the camera moves after.
+    const beforeCam = swap ? camera(frames[prev.frame], prev.zones, W, H) : null;
+    out[beat.frame] = reduced ? zoomCam : phase === "wide" ? out[beat.frame] : wiping ? beforeCam : zoomCam;
     return out;
-  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam]);
+  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swap, wiping]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
 
@@ -458,7 +461,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
                 cam={cams[key]}
                 zones={own.zones}
                 kind={own.kind}
-                dimmed={(active && (lit || (swap && wiping))) || outgoing}
+                dimmed={(active && lit) || outgoing}
                 reduced={reduced}
                 z={active ? 2 : outgoing ? 1 : 0}
                 clip={active && swap && !reduced ? (phase === "wipe0" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}

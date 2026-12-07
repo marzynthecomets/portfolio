@@ -543,7 +543,7 @@ export default function FranksroomsCaseStudy() {
         </p>
       </header>
       {/* Band color matches the video's own background, so wide screens show no seam. */}
-      <div style={{ background: "#001E43", lineHeight: 0 }}>
+      <div style={{ background: "#10094C", lineHeight: 0 }}>
         <div style={{ maxWidth: 1280, margin: "0 auto", aspectRatio: "1280 / 410" }}>
           <StudyVideo
             src="/franksrooms/header.mp4"

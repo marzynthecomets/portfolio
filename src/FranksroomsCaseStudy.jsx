@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import SiteNav from "./SiteNav.jsx";
 import BeforeAfterReel from "./BeforeAfterReel.jsx";
 import { C, F, DM_SANS_OPSZ, useIsMobile, usePrefersReducedMotion } from "./tnsShared.jsx";
@@ -34,6 +34,7 @@ function Band({ id, bg, children, wide, isMobile, pad = [64, 80], gap = 40, styl
   return (
     <section
       id={id}
+      data-dark={bg === NAVY ? "" : undefined}
       style={{ background: bg, scrollMarginTop: 0, ...style }}
     >
       <div
@@ -110,10 +111,13 @@ function Quote({ children, isMobile }) {
     <blockquote
       style={{
         margin: 0,
-        background: LIME50,
-        border: `6px solid ${QUOTE_BORDER}`,
-        borderRadius: 20,
-        padding: isMobile ? "16px 18px" : "22px 36px",
+        // Hand-drawn brush outline from Figma, 9-sliced so it fits any length.
+        // The lime fill is baked into the image (the "fill" slice).
+        borderStyle: "solid",
+        borderWidth: 24,
+        borderColor: QUOTE_BORDER,
+        borderImage: "url(/franksrooms/quote-brush.png) 48 fill / 24px stretch",
+        padding: isMobile ? "0 2px" : "0 18px",
         fontFamily: "'Covered By Your Grace', cursive",
         fontSize: isMobile ? 21 : 24,
         lineHeight: isMobile ? "28px" : "32px",
@@ -178,6 +182,37 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
   );
 }
 
+// Study videos play muted on a loop while on screen. With reduced motion they
+// stay on the still frame and get standard controls instead.
+function StudyVideo({ src, poster, alt }) {
+  const ref = useRef(null);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reduced || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {});
+      else v.pause();
+    }, { threshold: 0.35 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [reduced]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      controls={reduced}
+      aria-label={alt}
+      style={{ width: "100%", height: "auto", display: "block" }}
+    />
+  );
+}
+
 function Media({ src, video, alt, w, h, inset, isMobile }) {
   const frame = {
     width: "100%",
@@ -194,7 +229,7 @@ function Media({ src, video, alt, w, h, inset, isMobile }) {
   return (
     <figure style={{ margin: 0, ...frame }}>
       {video ? (
-        <video src={video} poster={src} muted loop playsInline autoPlay aria-label={alt} style={{ width: "100%", height: "auto", display: "block" }} />
+        <StudyVideo src={video} poster={src} alt={alt} />
       ) : (
         <img src={src} alt={alt} width={w} height={h} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
       )}
@@ -239,20 +274,29 @@ function ReelBand({ title, reel, isMobile, wide, id }) {
 }
 
 /* ---------- Methods accordion ---------- */
+const METHOD_ART = "/franksrooms/methods";
 const METHODS = [
   {
+    art: "01-what-users-do",
+    alt: "A cursor keeps returning to the search bar to change filters, and each listing it opens gets marked as a mismatch.",
     q: "What do users do?",
     a: "We invited ten study participants to our usability testing lab at Pratt to learn how they used the platform to accomplish tasks along a user journey. We gave them a set of testing tasks and recorded what they did and how they did it to understand how the platform helps or hinders the search and what we can do to help.",
   },
   {
+    art: "02-what-users-see",
+    alt: "Gaze fixations hop around a results page, staying on the left side and never reaching the map toggle on the right.",
     q: "What do users see?",
     a: "We used Tobii eye-tracking software during our tests to detect what users specifically looked at, what they saw, but more importantly, what they looked for and missed.",
   },
   {
+    art: "03-what-users-say",
+    alt: "Interview speech bubbles appear, followed by a five-point usability rating scale.",
     q: "What do users say?",
     a: "After testing, we interviewed users about their experience searching for sublets, their experiences on other platforms, and what signals they look out for when deciding who to live with. We also had users complete a SUS (System Usability Scale) survey to set a baseline for the overall experience on the site.",
   },
   {
+    art: "04-what-the-site-data-says",
+    alt: "Visitor dots split: some go through the search bar, others skip it and land straight on a listing.",
     q: "What does the site data say?",
     a: "We analyzed the past year of site visitor data using Google Analytics to understand historical patterns of usage that no one individual tester could have taught us.",
   },
@@ -272,8 +316,32 @@ function PlusMinus({ open }) {
   );
 }
 
-function Methods({ isMobile }) {
-  const [open, setOpen] = useState(0);
+// The art beside the accordion follows the open item (or the last one opened).
+function MethodArt({ index, isMobile }) {
+  return (
+    <div style={{ position: "relative", flex: 1, minHeight: isMobile ? 280 : 446, background: CREAM }}>
+      {METHODS.map((m, k) => (
+        <img
+          key={m.art}
+          src={`${METHOD_ART}/${m.art}.svg`}
+          alt={k === index ? m.alt : ""}
+          aria-hidden={k === index ? undefined : true}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            opacity: k === index ? 1 : 0,
+            transition: "opacity 300ms ease",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Methods({ isMobile, open, setOpen }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", width: isMobile ? "100%" : 390, flex: "none" }}>
       {METHODS.map((m, k) => {
@@ -370,6 +438,7 @@ const TOC = [
   ["results", "Results"],
 ];
 
+// Which section is current.
 function useActive(ids) {
   const [active, setActive] = useState(ids[0]);
   useEffect(() => {
@@ -391,19 +460,54 @@ function useActive(ids) {
   return active;
 }
 
+// For each line of the rail, whether it is over a navy band right now, so
+// each line switches color as it crosses the edge of a band.
+function useOverDark(ref, count) {
+  const [dark, setDark] = useState(() => Array(count).fill(false));
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const nav = ref.current;
+      if (!nav) return;
+      const bands = [...document.querySelectorAll("[data-dark]")].map((el) => el.getBoundingClientRect());
+      const next = [...nav.children].map((c) => {
+        const r = c.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        return bands.some((b) => b.top <= mid && b.bottom >= mid);
+      });
+      setDark((prev) => (prev.length === next.length && prev.every((v, k) => v === next[k]) ? prev : next));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, [ref, count]);
+  return dark;
+}
+
 function Rail({ active, onJump }) {
+  const ref = useRef(null);
+  const dark = useOverDark(ref, TOC.length + 1);
+  // Over navy bands: white text, lime pill with navy text for the current item.
+  const ink = (k) => (dark[k] ? "#FFFFFF" : NAVY);
+  const fade = "color 200ms ease, background-color 200ms ease";
   return (
-    <nav aria-label="On this page" style={{ display: "flex", flexDirection: "column", width: 180 }}>
-      <p style={mono(14, { letterSpacing: "1.82px", lineHeight: "18.2px", margin: "0 0 12px" })}>On this page</p>
-      {TOC.map(([id, label]) => {
+    <nav ref={ref} aria-label="On this page" style={{ display: "flex", flexDirection: "column", width: 180 }}>
+      <p style={mono(14, { letterSpacing: "1.82px", lineHeight: "18.2px", margin: "0 0 12px", color: ink(0), transition: fade })}>On this page</p>
+      {TOC.map(([id, label], i) => {
         const on = active === id;
+        const d = dark[i + 1];
+        const pill = d ? LIME : NAVY;
+        const pillInk = d ? NAVY : LIME;
         return (
           <a
             key={id}
             href={`#${id}`}
             onClick={(e) => { e.preventDefault(); onJump(id); }}
             aria-current={on ? "location" : undefined}
-            style={{ ...sans(16, { lineHeight: "21px", fontWeight: on ? 500 : 400, color: on ? LIME : NAVY }), background: on ? NAVY : "transparent", padding: "8px 12px", textDecoration: "none", display: "block", marginBottom: 4 }}
+            style={{ ...sans(16, { lineHeight: "21px", fontWeight: on ? 500 : 400, color: on ? pillInk : ink(i + 1) }), background: on ? pill : "transparent", padding: "8px 12px", textDecoration: "none", display: "block", marginBottom: 4, transition: fade }}
           >
             {label}
           </a>
@@ -420,6 +524,8 @@ export default function FranksroomsCaseStudy() {
   const reduced = usePrefersReducedMotion();
   const [ids] = useState(() => TOC.map(([id]) => id));
   const active = useActive(ids);
+  const [methodOpen, setMethodOpen] = useState(0);
+  const [methodArt, setMethodArt] = useState(0);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 
   const p = { isMobile, wide };
@@ -535,8 +641,8 @@ export default function FranksroomsCaseStudy() {
             <Lead isMobile={isMobile}>We wanted to understand the full picture of how users experience FranksRooms. For this project, we chose methods that answered our questions.</Lead>
           </div>
           <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 24 : 70, alignItems: "stretch" }}>
-            <Methods isMobile={isMobile} />
-            <div style={{ flex: 1, minHeight: isMobile ? 220 : 446 }}><Placeholder h="100%" style={{ borderRadius: 0, minHeight: isMobile ? 220 : 446 }} /></div>
+            <Methods isMobile={isMobile} open={methodOpen} setOpen={(k) => { setMethodOpen(k); if (k >= 0) setMethodArt(k); }} />
+            <MethodArt index={methodArt} isMobile={isMobile} />
           </div>
         </Band>
 
@@ -612,7 +718,7 @@ export default function FranksroomsCaseStudy() {
             <Evidence
               title="A lack of filter visibility compounds the issue"
               isMobile={isMobile}
-              media={{ src: `${STUDY}/gaze-filters.webp`, w: 707, h: 399, alt: "Gaze path replay of participant P9 on the FranksRooms homepage, from first entering search criteria to first noticing the location and date fields were empty." }}
+              media={{ src: `${STUDY}/gaze-filters.webp`, video: `${STUDY}/gaze-filters.mp4`, w: 707, h: 399, alt: "Gaze path replay of participant P9 on the FranksRooms homepage, from first entering search criteria to first noticing the location and date fields were empty." }}
             >
               {[
                 <>Even when filters worked, participants were losing them on the page because the <b>filters are small and would scroll away as they scrolled.</b></>,
@@ -645,7 +751,7 @@ export default function FranksroomsCaseStudy() {
             <Evidence
               title="There are location tags, but they’re going unseen"
               isMobile={isMobile}
-              media={{ src: `${STUDY}/tag-skipping.webp`, w: 707, h: 397, alt: "Gaze replay of a participant scanning search results and skipping over the location tags at the top left of each card." }}
+              media={{ src: `${STUDY}/tag-skipping.webp`, video: `${STUDY}/tag-skipping.mp4`, w: 707, h: 397, alt: "Gaze replay of a participant scanning search results and skipping over the location tags at the top left of each card." }}
             >
               In an analysis of gaze data, location tags on the cards in the top left of the cards were usually skipped over since they are far from the main grouping of information on the card. They’re also often incomplete or incorrect.
             </Evidence>
@@ -653,7 +759,7 @@ export default function FranksroomsCaseStudy() {
               title="The map tool is also going undiscovered"
               quotes={["“I didn't even notice they had a map here. I guess this would be helpful.” — P8"]}
               isMobile={isMobile}
-              media={{ src: `${STUDY}/left-fixations.webp`, w: 707, h: 400, alt: "Opacity map of where testers looked on the results page: bright areas cluster on the left, away from the map view toggle on the right." }}
+              media={{ src: `${STUDY}/left-fixations.webp`, video: `${STUDY}/left-fixations.mp4`, w: 707, h: 400, alt: "Opacity map of where testers looked on the results page: bright areas cluster on the left, away from the map view toggle on the right." }}
             >
               Opacity maps show us where testers are actually looking (see the bright spots), primarily to the left of the page, missing the map view toggle.
             </Evidence>
@@ -708,7 +814,7 @@ export default function FranksroomsCaseStudy() {
             <Evidence
               title="Lifestyle & values information is buried on the profile & difficult to scan quickly"
               isMobile={isMobile}
-              media={{ src: `${STUDY}/lifestyle-gaze.webp`, w: 680, h: 484, inset: true, alt: "Gaze replay over the profile's Lifestyle section, where each answer tag sits far from its label." }}
+              media={{ src: `${STUDY}/lifestyle-gaze.webp`, video: `${STUDY}/lifestyle-gaze.mp4`, w: 680, h: 484, inset: true, alt: "Gaze replay over the profile's Lifestyle section, where each answer tag sits far from its label." }}
             >
               Even when participants got to the profile page, the lifestyle information about listers is at the very bottom, and the gap between the label and the input means users are either not looking at them or are working too hard to read them.
             </Evidence>

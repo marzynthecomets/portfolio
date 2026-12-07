@@ -95,47 +95,63 @@ def scenario1(anim):
 
 
 # =====================================================================
-# Scenario 2 — near Williamsburg: a little map with the river and the
-# office; a pin drops beside it and a ring ripples out to mark "close by".
+# Scenario 2 — near Williamsburg: a pin drops in the middle of a little
+# street map, rings ripple out from it, and listings (dots) pop up nearby.
 # =====================================================================
 def scenario2(anim):
     o = []
-    # River: a soft accent band curving down the left side.
-    o.append(f'<path d="M0 30 C 30 34, 50 60, 44 117 L0 117 Z" fill="{ACCENT}" fill-opacity=".14"/>')
-    o.append(f'<path d="M0 30 C 30 34, 50 60, 44 117" fill="none" stroke="{ACCENT}" stroke-width="1.4" stroke-opacity=".5"/>')
-    # Street grid: faint navy lines.
-    for x in (74, 112, 150, 188):
-        o.append(f'<line x1="{x}" y1="0" x2="{x - 10}" y2="117" stroke="{NAVY}" stroke-width="1" stroke-opacity=".18"/>')
-    for y in (26, 62, 96):
-        o.append(f'<line x1="40" y1="{y}" x2="217" y2="{y - 6}" stroke="{NAVY}" stroke-width="1" stroke-opacity=".18"/>')
-    # Office building (where Annie interns): outlined block with windows.
-    bx, by = 156, 30
+    # Street grid: faint navy lines, slightly skewed so it reads as a map.
+    for x in (36, 74, 112, 150, 188):
+        o.append(f'<line x1="{x}" y1="0" x2="{x - 10}" y2="117" stroke="{NAVY}" stroke-width="1" stroke-opacity=".16"/>')
+    for y in (24, 60, 96):
+        o.append(f'<line x1="0" y1="{y + 6}" x2="217" y2="{y - 6}" stroke="{NAVY}" stroke-width="1" stroke-opacity=".16"/>')
+
+    px, py = 108.5, 70          # the pin's tip: centered; rings and dots work off this point
+    # Ripple rings: each grows out from the pin, then settles as a faint ring.
+    # (radius, opacity it settles at)
+    rings = [(16, .55), (29, .35), (42, .18)]
+    land = 0.4 + 0.5            # when the pin hits the map
+    for k, (r, op) in enumerate(rings):
+        base = f'<circle cx="{px}" cy="{py}" fill="none" stroke="{ACCENT}" stroke-width="1.6"'
+        if anim:
+            t = land + k * 0.22
+            o.append(base + f' r="0" opacity="0">'
+                     f'<animate attributeName="r" from="2" to="{r}" begin="{t:.2f}s" dur="0.7s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.2 0.6 0.4 1"/>'
+                     # flash bright as it leaves the pin, then fade down to its resting opacity
+                     f'<animate attributeName="opacity" values="0;1;{op}" keyTimes="0;0.15;1" begin="{t:.2f}s" dur="0.7s" fill="freeze"/></circle>')
+        else:
+            o.append(base + f' r="{r}" opacity="{op}"/>')
+
+    # Office building (where Annie interns), up and to the right of the pin.
+    bx, by = 160, 22
     o.append(f'<rect x="{bx}" y="{by}" width="26" height="36" rx="2" {line(fill="#FFFFFF")}/>')
     for r in range(3):
         for c in range(2):
             o.append(f'<rect x="{bx+5+c*10}" y="{by+5+r*9}" width="6" height="5" rx="1" fill="{SANDY}"/>')
     o.append(f'<rect x="{bx+10}" y="{by+29}" width="6" height="7" fill="{NAVY}"/>')
 
-    # The pin's tip sits here; the "close enough" ring is centered on it.
-    px, py, R = 122, 74, 32
-    zone = f'<circle cx="{px}" cy="{py}" r="{R}" fill="{LIME}" fill-opacity=".28" stroke="{NAVY}" stroke-width="1.3" stroke-dasharray="3 4"'
+    # Listings near the pin: small lime dots that pop in one by one.
+    # (dx, dy) offsets from the pin's tip, picked to sit between the rings.
+    dots = [(-24, -10), (20, 12), (-10, 26), (32, -20), (-36, 14), (-28, -28)]
+    for k, (dx, dy) in enumerate(dots):
+        x, y = px + dx, py + dy
+        if anim:
+            t = land + 0.75 + k * 0.12
+            o.append(f'<circle cx="{x}" cy="{y}" r="0" {line(1.4, fill=LIME)}>'
+                     f'<animate attributeName="r" values="0;5.5;4" begin="{t:.2f}s" dur="0.35s" fill="freeze" {springy(3)}/></circle>')
+        else:
+            o.append(f'<circle cx="{x}" cy="{y}" r="4" {line(1.4, fill=LIME)}/>')
+
+    # The pin (drawn last so it sits on top of everything).
     pin = (f'<path d="M0 0 C -4 -8, -12 -13, -12 -22 a12 12 0 0 1 24 0 C 12 -13, 4 -8, 0 0 Z" {line(2, fill=LIME)}/>'
            f'<circle cx="0" cy="-22" r="4.2" fill="{NAVY}"/>')
     shadow = f'<ellipse cx="{px}" cy="{py+1}" rx="7" ry="2.2" fill="{NAVY}" fill-opacity=".2"'
     if anim:
-        t0, land = 0.4, 0.4 + 0.5
-        # Zone fades in after the ripple.
-        o.append(zone + f' opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{land+0.5:.2f}s" dur="0.5s" fill="freeze"/></circle>')
-        # One ripple ring: grows from the pin's tip and fades away.
-        o.append(f'<circle cx="{px}" cy="{py}" r="0" fill="none" stroke="{ACCENT}" stroke-width="2" opacity="0">'
-                 f'<animate attributeName="r" from="4" to="{R+8}" begin="{land:.2f}s" dur="0.9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.2 0.6 0.4 1"/>'
-                 f'<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1;1" begin="{land:.2f}s" dur="0.9s" fill="freeze"/></circle>')
         o.append(shadow + f' opacity="0"><set attributeName="opacity" to="1" begin="{land:.2f}s" fill="freeze"/></ellipse>')
-        # Pin drops from above the frame and bounces.
+        # Drops from above the frame and bounces once.
         o.append(f'<g transform="translate({px} {py - 110})"><animateTransform attributeName="transform" type="translate" '
-                 f'values="{px} {py-110};{px} {py};{px} {py-7};{px} {py}" begin="{t0}s" dur="0.75s" fill="freeze" {springy(4)}/>{pin}</g>')
+                 f'values="{px} {py-110};{px} {py};{px} {py-7};{px} {py}" begin="0.4s" dur="0.75s" fill="freeze" {springy(4)}/>{pin}</g>')
     else:
-        o.append(zone + '/>')
         o.append(shadow + '/>')
         o.append(f'<g transform="translate({px} {py})">{pin}</g>')
     return svg("".join(o))

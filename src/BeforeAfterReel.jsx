@@ -12,6 +12,7 @@ const PAD = 28; // breathing room around a zone, in frame px
 const MAX_ZOOM = 1.8; // screen px per frame px, at an 880px-wide stage
 const MOVE_MS = 1000;
 const WIDE_MS = 1300; // hold on the whole page before pushing in
+const WIPE_MS = 700; // lime wipe from a before to its after
 const RING = 6; // highlight ring offset around a zone, in frame px
 const CALLOUT_W = 240;
 
@@ -80,6 +81,14 @@ function needsWide(beats, n) {
   return pageType(a.frame) !== pageType(b.frame);
 }
 
+// A before followed by its after on the same kind of page: swap with a wipe
+// instead of moving the camera.
+function isSwap(beats, n) {
+  if (n === 0) return false;
+  const a = beats[n - 1], b = beats[n];
+  return a.kind === "before" && b.kind === "after" && a.frame !== b.frame && pageType(a.frame) === pageType(b.frame);
+}
+
 function readTime(text) {
   return Math.min(7000, 2600 + text.length * 38);
 }
@@ -110,12 +119,21 @@ function useWidth(ref) {
   return w;
 }
 
-function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
+function Layer({ id, frame, visible, cam, zones, kind, dimmed, reduced, z, clip, clipMs }) {
   const ring = KIND[kind].ring;
   const stroke = 2.5 / cam.s;
   const r = 6 / cam.s + 4;
   const holes = zones.map(([x, y, w, h]) => [x - RING, y - RING, w + RING * 2, h + RING * 2]);
   return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: z,
+        clipPath: clip,
+        transition: clipMs ? `clip-path ${clipMs}ms cubic-bezier(.65,0,.35,1)` : "none",
+      }}
+    >
     <div
       style={{
         position: "absolute",
@@ -126,7 +144,7 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
         transformOrigin: "0 0",
         transform: `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.s})`,
         transition: reduced ? "none" : `transform ${MOVE_MS}ms cubic-bezier(.65,0,.35,1), opacity 450ms ease`,
-        opacity: active ? 1 : 0,
+        opacity: visible ? 1 : 0,
         willChange: "transform, opacity",
       }}
     >
@@ -145,7 +163,7 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
         style={{
           position: "absolute",
           inset: 0,
-          opacity: active && lit ? 1 : 0,
+          opacity: dimmed ? 1 : 0,
           transition: reduced ? "none" : "opacity 400ms ease",
           pointerEvents: "none",
         }}
@@ -163,6 +181,7 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
           <rect key={i} x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={ring} strokeWidth={stroke} />
         ))}
       </svg>
+    </div>
     </div>
   );
 }
@@ -231,7 +250,7 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
         transform: show || reduced ? "none" : "translateY(6px)",
         transition: reduced ? "none" : "opacity 350ms ease, transform 350ms ease",
         pointerEvents: "none",
-        zIndex: 2,
+        zIndex: 4,
       }}
     >
       <span
@@ -308,10 +327,12 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const beat = beats[i];
   const atEnd = i === beats.length - 1;
   const newPage = needsWide(beats, i);
+  const swap = isSwap(beats, i);
   // Until this beat's effect runs, derive its opening phase so the previous
   // beat's "lit" state never flashes on the new one.
-  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : "push";
+  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? "wipe0" : "push";
   const lit = phase === "lit";
+  const wiping = phase === "wipe0" || phase === "wipe";
 
   // Start once, the first time the reel is mostly on screen.
   useEffect(() => {
@@ -339,9 +360,14 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
     if (newPage) {
       setPhase("wide");
       if (kick > 0) timers.push(setTimeout(push, WIDE_MS));
+    } else if (swap) {
+      setPhase("wipe0");
+      // Let the closed clip paint once, then open it.
+      timers.push(setTimeout(() => setPhase("wipe"), 40));
+      timers.push(setTimeout(() => setPhase("lit"), 40 + WIPE_MS + 150));
     } else push();
     return () => timers.forEach(clearTimeout);
-  }, [i, reduced, kick, newPage]);
+  }, [i, reduced, kick, newPage, swap]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -414,19 +440,44 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
         }}
       >
         {W > 0 &&
-          used.map((key) => (
-            <Layer
-              key={key}
-              id={`${reel.id}-${key}`}
-              frame={frames[key]}
-              active={key === beat.frame}
-              cam={cams[key]}
-              zones={key === beat.frame ? beat.zones : beats.find((b) => b.frame === key).zones}
-              kind={key === beat.frame ? beat.kind : "before"}
-              lit={lit}
-              reduced={reduced}
-            />
-          ))}
+          used.map((key) => {
+            const active = key === beat.frame;
+            const outgoing = swap && wiping && beats[i - 1].frame === key;
+            const own = active ? beat : outgoing ? beats[i - 1] : beats.find((b) => b.frame === key);
+            return (
+              <Layer
+                key={key}
+                id={`${reel.id}-${key}`}
+                frame={frames[key]}
+                visible={active || outgoing}
+                cam={cams[key]}
+                zones={own.zones}
+                kind={own.kind}
+                dimmed={(active && (lit || (swap && wiping))) || outgoing}
+                reduced={reduced}
+                z={active ? 2 : outgoing ? 1 : 0}
+                clip={active && swap && !reduced ? (phase === "wipe0" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}
+                clipMs={active && phase === "wipe" ? WIPE_MS : 0}
+              />
+            );
+          })}
+        {W > 0 && swap && wiping && !reduced && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: 10,
+              marginLeft: -5,
+              zIndex: 3,
+              background: C.lime100,
+              boxShadow: "0 0 18px rgba(228, 242, 98, 0.6)",
+              transform: `translateX(${phase === "wipe" ? W + 10 : 0}px)`,
+              transition: phase === "wipe" ? `transform ${WIPE_MS}ms cubic-bezier(.65,0,.35,1)` : "none",
+            }}
+          />
+        )}
         {W > 0 && zoomCam && (
           <Callout
             key={i}

@@ -3,13 +3,17 @@ import { C, F, usePrefersReducedMotion } from "./tnsShared.jsx";
 
 // A stepped before/after walkthrough. A camera pans and zooms over full-page
 // frames; the rest of the frame dims while the zone being discussed stays lit,
-// and a caption under the stage says what changed. Plays when scrolled into
+// and a callout beside it says what changed. Whenever the reel lands on a new
+// page it shows the whole page first, then pushes in. Plays when scrolled into
 // view, pauses when scrolled away, and steps manually with reduced motion.
 
 const DIM = "rgba(16, 9, 76, 0.58)"; // navy scrim
 const PAD = 28; // breathing room around a zone, in frame px
 const MAX_ZOOM = 1.8; // screen px per frame px, at an 880px-wide stage
 const MOVE_MS = 1000;
+const WIDE_MS = 1300; // hold on the whole page before pushing in
+const RING = 6; // highlight ring offset around a zone, in frame px
+const CALLOUT_W = 240;
 
 const KIND = {
   before: { label: "Before", ring: "#FFFFFF", chipBg: C.navy, chipFg: "#FFFFFF" },
@@ -26,7 +30,13 @@ function unionOf(zones) {
 
 // Scale and offset that frame the zones in a W×H stage, leaving a band below
 // or to the right of them for the callout (whichever allows more zoom).
-const RESERVE = { w: 214 + 28, h: 100 + 28 };
+const RESERVE = { w: CALLOUT_W + 28, h: 128 + 24 };
+
+// The whole frame, centered.
+function wideCamera(frame, W, H) {
+  const s = Math.min(W / frame.w, H / frame.h) * 0.96;
+  return { s, tx: (W - frame.w * s) / 2, ty: (H - frame.h * s) / 2, side: "below" };
+}
 
 function camera(frame, zones, W, H) {
   const [x, y, w, h] = unionOf(zones);
@@ -43,7 +53,23 @@ function camera(frame, zones, W, H) {
     // Keep the frame filling the camera area; the reserved band may show background.
     return Math.min(Math.max(0, stage - span), Math.max(area - span, area / 2 - c * s));
   };
-  return { s, tx: axis(W, pick.aw, frame.w, x + w / 2), ty: axis(H, pick.ah, frame.h, y + h / 2) };
+  return {
+    s,
+    tx: axis(W, pick.aw, frame.w, x + w / 2),
+    ty: axis(H, pick.ah, frame.h, y + h / 2),
+    side: pick === right ? "right" : "below",
+  };
+}
+
+// Show the whole page first when the reel moves to a new area: at the start,
+// when it changes page type (results, card, listing), or when a new
+// before/after pair begins. A before cuts straight to its after.
+const pageType = (frame) => frame.replace(/^(before|after)/, "");
+function needsWide(beats, n) {
+  if (n === 0) return true;
+  const a = beats[n - 1], b = beats[n];
+  if (pageType(a.frame) !== pageType(b.frame)) return true;
+  return a.kind === "after" && b.kind === "before";
 }
 
 function readTime(text) {
@@ -80,7 +106,7 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
   const ring = KIND[kind].ring;
   const stroke = 2.5 / cam.s;
   const r = 6 / cam.s + 4;
-  const holes = zones.map(([x, y, w, h]) => [x - 6, y - 6, w + 12, h + 12]);
+  const holes = zones.map(([x, y, w, h]) => [x - RING, y - RING, w + RING * 2, h + RING * 2]);
   return (
     <div
       style={{
@@ -133,34 +159,47 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
   );
 }
 
-// Screen-space box of the lit zones for a camera.
+// Screen-space box of the highlight rings for a camera.
 function screenRect(zones, cam) {
   const [x, y, w, h] = unionOf(zones);
-  return { l: x * cam.s + cam.tx, t: y * cam.s + cam.ty, r: (x + w) * cam.s + cam.tx, b: (y + h) * cam.s + cam.ty };
+  const X = (v) => v * cam.s + cam.tx, Y = (v) => v * cam.s + cam.ty;
+  return { l: X(x - RING), t: Y(y - RING), r: X(x + w + RING), b: Y(y + h + RING) };
 }
 
-// Put the callout beside the highlight: below, above, right, then left; if
-// none fits, tuck it into the corner farthest from the highlight.
-function placeCallout(R, cw, ch, W, H) {
-  const g = 14, m = 10;
+// Place the callout flush with the highlight: below it lined up with its left
+// edge, or beside it lined up with its top. Tries the side the camera left
+// room for first, then the others.
+function placeCallout(R, cw, ch, W, H, side) {
+  const g = 12, m = 10;
+  const fitsX = (x) => x >= m && x + cw <= W - m;
+  const fitsY = (y) => y >= m && y + ch <= H - m;
   const clampX = (x) => Math.max(m, Math.min(W - cw - m, x));
   const clampY = (y) => Math.max(m, Math.min(H - ch - m, y));
-  if (R.b + g + ch <= H - m) return { x: clampX(R.l), y: R.b + g };
-  if (R.t - g - ch >= m) return { x: clampX(R.l), y: R.t - g - ch };
-  if (R.r + g + cw <= W - m) return { x: R.r + g, y: clampY(R.t) };
-  if (R.l - g - cw >= m) return { x: R.l - g - cw, y: clampY(R.t) };
-  const cx = (R.l + R.r) / 2, cy = (R.t + R.b) / 2;
-  return { x: cx > W / 2 ? m : W - cw - m, y: cy > H / 2 ? m : H - ch - m };
+  const options = {
+    below: { x: R.l, y: R.b + g, ok: fitsY(R.b + g) },
+    right: { x: R.r + g, y: R.t, ok: fitsX(R.r + g) },
+    above: { x: R.l, y: R.t - g - ch, ok: fitsY(R.t - g - ch) },
+    left: { x: R.l - g - cw, y: R.t, ok: fitsX(R.l - g - cw) },
+  };
+  const order = side === "right" ? ["right", "below", "left", "above"] : ["below", "right", "above", "left"];
+  for (const k of order) {
+    const o = options[k];
+    if (o.ok) {
+      // Keep the shared edge exact; only nudge along it if it would leave the stage.
+      return k === "below" || k === "above" ? { x: clampX(o.x), y: o.y } : { x: o.x, y: clampY(o.y) };
+    }
+  }
+  return { x: clampX(R.l), y: clampY(R.b + g) };
 }
 
-function Callout({ kind, text, rect, W, H, show, reduced, isMobile }) {
+function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
   const ref = useRef(null);
-  const [size, setSize] = useState([214, 94]);
-  const cw = isMobile ? Math.min(240, W - 20) : 214;
+  const [size, setSize] = useState([CALLOUT_W, 110]);
+  const cw = Math.min(CALLOUT_W, W - 20);
   useLayoutEffect(() => {
     if (ref.current) setSize([ref.current.offsetWidth, ref.current.offsetHeight]);
   }, [text, cw]);
-  const pos = rect ? placeCallout(rect, size[0], size[1], W, H) : { x: 10, y: 10 };
+  const pos = rect ? placeCallout(rect, size[0], size[1], W, H, side) : { x: 10, y: 10 };
   const before = kind === "before";
   return (
     <div
@@ -207,9 +246,9 @@ function Callout({ kind, text, rect, W, H, show, reduced, isMobile }) {
         style={{
           fontFamily: F.sans,
           fontVariationSettings: "'opsz' 30",
-          fontSize: isMobile ? 14 : 12,
-          lineHeight: isMobile ? "17px" : "14px",
-          letterSpacing: "0.4px",
+          fontSize: 14,
+          lineHeight: "18px",
+          letterSpacing: "0.2px",
           color: C.navy,
         }}
       >
@@ -251,26 +290,47 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
 
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [lit, setLit] = useState(false);
+  // "wide" shows the whole page, "push" moves in, "lit" dims and captions.
+  const [phaseOf, setPhaseOf] = useState({ i: 0, phase: "wide" });
+  const [kick, setKick] = useState(0); // >0 once the reel has been started
   const started = useRef(false);
   const beat = beats[i];
   const atEnd = i === beats.length - 1;
+  const newPage = needsWide(beats, i);
+  // Until this beat's effect runs, derive its opening phase so the previous
+  // beat's "lit" state never flashes on the new one.
+  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : "push";
+  const lit = phase === "lit";
 
   // Start once, the first time the reel is mostly on screen.
   useEffect(() => {
     if (inView && !started.current && !reduced) {
       started.current = true;
       setPlaying(true);
+      setKick(1);
     }
     if (!inView) setPlaying(false);
   }, [inView, reduced]);
 
-  // Each beat: move the camera, then light the zone once it settles.
+  // Each beat: on a new page, hold wide first; then push in; then light the
+  // zone once the camera settles.
   useEffect(() => {
-    setLit(false);
-    const t = setTimeout(() => setLit(true), reduced ? 0 : MOVE_MS * 0.8);
-    return () => clearTimeout(t);
-  }, [i, reduced]);
+    const setPhase = (ph) => setPhaseOf({ i, phase: ph });
+    if (reduced) {
+      setPhase("lit");
+      return;
+    }
+    const timers = [];
+    const push = () => {
+      setPhase("push");
+      timers.push(setTimeout(() => setPhase("lit"), MOVE_MS * 0.85));
+    };
+    if (newPage) {
+      setPhase("wide");
+      if (kick > 0) timers.push(setTimeout(push, WIDE_MS));
+    } else push();
+    return () => timers.forEach(clearTimeout);
+  }, [i, reduced, kick, newPage]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -282,24 +342,36 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
     return () => clearTimeout(t);
   }, [playing, lit, i, atEnd, beat.text]);
 
-  // Each frame layer holds the camera of the latest beat that used it, so a
-  // cut to another frame crossfades without the outgoing frame jumping.
+  // The active layer is wide or pushed in; the outgoing layer keeps its last
+  // camera so it fades out without moving; every other layer waits wide.
+  const zoomCam = useMemo(() => (W ? camera(frames[beat.frame], beat.zones, W, H) : null), [W, H, frames, beat]);
   const cams = useMemo(() => {
     if (!W) return {};
     const out = {};
-    beats.forEach((b, n) => {
-      if (n <= i || !(b.frame in out)) out[b.frame] = camera(frames[b.frame], b.zones, W, H);
-    });
-    out[beat.frame] = camera(frames[beat.frame], beat.zones, W, H);
+    for (const key of new Set(beats.map((b) => b.frame))) out[key] = wideCamera(frames[key], W, H);
+    // Park the next frame where it will open, so a cut lands without a jump.
+    const next = beats[i + 1];
+    if (next && next.frame !== beat.frame && !needsWide(beats, i + 1)) out[next.frame] = camera(frames[next.frame], next.zones, W, H);
+    const prev = beats[i - 1];
+    if (prev && prev.frame !== beat.frame) out[prev.frame] = camera(frames[prev.frame], prev.zones, W, H);
+    out[beat.frame] = phase === "wide" && !reduced ? out[beat.frame] : zoomCam;
     return out;
-  }, [beats, frames, i, W, H, beat]);
+  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
 
+  const begin = () => {
+    if (!started.current) {
+      started.current = true;
+      setKick(1);
+    }
+  };
   const go = (n) => {
+    begin();
     setI(Math.max(0, Math.min(beats.length - 1, n)));
   };
   const toggle = () => {
+    begin();
     if (atEnd && !playing) {
       setI(0);
       setPlaying(true);
@@ -341,12 +413,13 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
               reduced={reduced}
             />
           ))}
-        {W > 0 && cams[beat.frame] && (
+        {W > 0 && zoomCam && (
           <Callout
             key={i}
             kind={beat.kind}
             text={beat.text}
-            rect={screenRect(beat.zones, cams[beat.frame])}
+            rect={screenRect(beat.zones, zoomCam)}
+            side={zoomCam.side}
             W={W}
             H={H}
             show={lit}

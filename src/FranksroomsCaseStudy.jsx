@@ -182,12 +182,13 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
   );
 }
 
-// The Brief drawing: a tangled line untangles into a clean path, then icons
-// for each step (search, listing, profile, message) pop in. The SVG animates
-// itself from the moment it loads, so we hand it a src only when it's on
-// screen. Once it has fully left the screen we clear it, so coming back plays
-// it again. With reduced motion we just show the finished frame.
-function BriefArt() {
+// Drawings that animate once when scrolled into view and replay each time you
+// come back. Each one is an SVG that animates itself from the moment it loads,
+// so we only give it a src while it's on screen, and clear it once it has fully
+// left. With reduced motion we show the finished frame (the "-static" file).
+//   base: path without ".svg", e.g. "/franksrooms/brief/brief"
+//   w, h: the drawing's size; it scales to fit the width, up to maxWidth
+function ReplayArt({ base, w, h, maxWidth = w }) {
   const ref = useRef(null);                       // the wrapper we watch
   const reduced = usePrefersReducedMotion();      // user's motion setting
   const [play, setPlay] = useState(0);            // 0 = not showing; 1, 2, 3… = which viewing this is
@@ -209,11 +210,11 @@ function BriefArt() {
   }, [reduced]);
   // The ?play= number makes each viewing a brand-new image, so the browser
   // restarts the animation instead of reusing the one that already finished.
-  const src = reduced ? "/franksrooms/brief/brief-static.svg" : play ? `/franksrooms/brief/brief.svg?play=${play}` : null;
+  const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}` : null;
   return (
     // aspectRatio holds the space open while there's no image, so nothing jumps.
-    <div ref={ref} style={{ width: "100%", maxWidth: 405, aspectRatio: "405 / 372", margin: "0 auto" }}>
-      {src && <img key={src} src={src} alt="" width={405} height={372} style={{ width: "100%", height: "auto", display: "block" }} />}
+    <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto" }}>
+      {src && <img key={src} src={src} alt="" width={w} height={h} style={{ width: "100%", height: "auto", display: "block" }} />}
     </div>
   );
 }
@@ -416,9 +417,11 @@ const SCENARIOS = [
 const LINE = "rgba(153,122,89,0.29)";
 
 function Tasks({ isMobile }) {
-  const scen = (s) => (
+  // Scenario drawings that exist so far (index 0 and 1); the rest stay placeholders.
+  const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2"];
+  const scen = (s, k) => (
     <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box" }}>
-      <Placeholder h={117} style={{ borderRadius: 0 }} />
+      {SCEN_ART[k] ? <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" /> : <Placeholder h={117} style={{ borderRadius: 0 }} />}
       <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
     </div>
   );
@@ -438,7 +441,7 @@ function Tasks({ isMobile }) {
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 28 }}>
         {SCENARIOS.map(([s, t], k) => (
           <li key={k} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {scen(s)}
+            {scen(s, k)}
             <div style={{ display: "flex", justifyContent: "center" }}>{badge(k)}</div>
             {task(t, k)}
           </li>
@@ -448,7 +451,7 @@ function Tasks({ isMobile }) {
   }
   return (
     <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
-      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s)}</li>)}
+      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k)}</li>)}
       {/* Connector: a short stem from each scenario, a badge on a shared rail, a stem down to each task. */}
       <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: 71 }}>
         <div style={{ position: "absolute", left: 127, right: 127, top: 34.4, height: 1.9, background: LINE }} />
@@ -675,7 +678,7 @@ export default function FranksroomsCaseStudy() {
               <Lead isMobile={isMobile}><b>Our goal?</b></Lead>
               <Lead isMobile={isMobile}>Connect more seekers with listings that fit their needs and turn empty rooms and apartments into homes.</Lead>
             </div>
-            <div style={{ flex: 1, width: "100%" }}><BriefArt /></div>
+            <div style={{ flex: 1, width: "100%" }}><ReplayArt base="/franksrooms/brief/brief" w={405} h={372} /></div>
           </div>
         </Band>
 

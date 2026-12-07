@@ -183,7 +183,7 @@ export const WELCOME_REEL = {
       kind: "after",
       click: [547, 531, 68, 21], // "View profile" on the listing card
       zones: [[147, 975, 587, 545]],
-      text: "The full profile now lives right on the listing instead of behind another click.",
+      text: "The full profile now lives right on the listing instead of on a separate page, since people weren’t looking at profile pages.",
     },
     {
       frame: "beforeLifestyle",

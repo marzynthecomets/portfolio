@@ -45,16 +45,31 @@ function calloutSide(R, W, H, prefer) {
   return order.find((k) => fits[k]) || null;
 }
 
+// Single cards get one steady framing (the whole card, same scale for every
+// card), so card steps only move the highlight, never the camera.
+function cardScale(frames, W, H) {
+  const cards = Object.values(frames).filter((f) => f.w < 800);
+  if (!cards.length) return 1;
+  return 0.92 * Math.min(...cards.map((f) => Math.min(W / f.w, H / f.h)).concat([H / Math.min(...cards.map((f) => f.h))]));
+}
+function cardCamera(frame, W, H, cs, zones) {
+  const span = frame.h * cs;
+  let ty = (H - span) / 2;
+  if (span > H && zones) {
+    const [, y, , h] = unionOf(zones);
+    ty = Math.min(0, Math.max(H - span, H / 2 - (y + h / 2) * cs));
+  }
+  // Leave room on the right for callouts when the stage is wide enough.
+  const room = W - frame.w * cs >= CALLOUT_W + 60 ? CALLOUT_W + 24 : 0;
+  return { s: cs, tx: (W - frame.w * cs - room) / 2, ty };
+}
+
 // Establishing shots.
 // "top": full pages fill the stage width from the top of the page (a new page).
 // "zones": zoom out just enough to show all the given zones (a far swap).
 // Small frames (a single card) are shown whole either way.
-function wideCamera(frame, W, H, zones, mode = "top") {
-  const contain = Math.min(W / frame.w, H / frame.h);
-  if (frame.w < 800) {
-    const s = contain * 0.92;
-    return { s, tx: (W - frame.w * s) / 2, ty: (H - frame.h * s) / 2, side: "below" };
-  }
+function wideCamera(frame, W, H, zones, mode = "top", cs) {
+  if (frame.w < 800) return { ...cardCamera(frame, W, H, cs || Math.min(W / frame.w, H / frame.h) * 0.92, zones), side: "below" };
   if (mode === "top" || !zones) {
     const s = W / frame.w;
     return { s, tx: 0, ty: frame.h * s < H ? (H - frame.h * s) / 2 : 0, side: "below" };
@@ -72,6 +87,13 @@ function wideCamera(frame, W, H, zones, mode = "top") {
 // highlight instead (over a map, say). Last resort: shift the page to open a
 // band for the callout, which may show background.
 function camera(frame, zones, W, H, opts = {}) {
+  if (frame.w < 800 && opts.cs) {
+    const c = cardCamera(frame, W, H, opts.cs, zones);
+    const colX = c.tx + frame.w * opts.cs + 24;
+    // Callouts for a card sit in one column to its right, level with the highlight.
+    if (colX + CALLOUT_W <= W - 10) return { ...c, side: "column", colX };
+    return { ...c, side: calloutSide(screenRect(zones, c), W, H) || "below" };
+  }
   const [x, y, w, h] = unionOf(zones);
   const fit = Math.min(W / frame.w, H / frame.h);
   const cap = (W / 880) * MAX_ZOOM;
@@ -142,13 +164,14 @@ const isCross = (beats, n) => isSwap(beats, n) && pageType(beats[n - 1].frame) !
 // - a step to another area of the same page holds the camera if the new
 //   highlight (plus room for its callout) is already comfortably in view.
 function planCameras(beats, frames, W, H) {
-  const own = beats.map((b) => camera(frames[b.frame], b.zones, W, H, { inside: b.inside }));
+  const cs = cardScale(frames, W, H);
+  const own = beats.map((b) => camera(frames[b.frame], b.zones, W, H, { inside: b.inside, cs }));
   const cams = own.slice();
   const far = beats.map(() => false);
   for (let n = 1; n < beats.length; n++) {
     if (!isSwap(beats, n) || isCross(beats, n)) continue;
     const a = beats[n - 1], b = beats[n];
-    const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H, { inside: a.inside && b.inside });
+    const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H, { inside: a.inside && b.inside, cs });
     if (shared.s >= 0.75 * Math.max(own[n - 1].s, own[n].s)) {
       cams[n - 1] = cams[n] = shared;
       continue;
@@ -164,7 +187,8 @@ function planCameras(beats, frames, W, H) {
     const m = 16;
     const inView = R.l >= m && R.t >= m && R.r <= W - m && R.b <= H - m;
     const side = calloutSide(R, W, H);
-    if (inView && side && c.s >= 0.55 * own[n].s) cams[n] = { ...c, side };
+    if (c.side === "column") cams[n] = c; // cards: same framing, same callout column
+    else if (inView && side && c.s >= 0.55 * own[n].s) cams[n] = { ...c, side };
   }
   return { cams, far };
 }
@@ -244,7 +268,7 @@ function Layer({ id, frame, visible, cam, zones, kind, dimmed, reduced, z, clip,
           position: "absolute",
           inset: 0,
           opacity: dimmed ? 1 : 0,
-          transition: reduced ? "none" : "opacity 400ms ease",
+          transition: reduced || instant ? "none" : "opacity 400ms ease",
           pointerEvents: "none",
         }}
       >
@@ -276,8 +300,9 @@ function screenRect(zones, cam) {
 // Place the callout flush with the highlight: below it lined up with its left
 // edge, or beside it lined up with its top. Tries the side the camera left
 // room for first, then the others.
-function placeCallout(R, cw, ch, W, H, side) {
+function placeCallout(R, cw, ch, W, H, side, colX) {
   const g = 12, m = 10;
+  if (side === "column") return { x: colX, y: Math.max(m, Math.min(H - ch - m, R.t)) };
   if (side === "inside") return { x: Math.max(m, R.r - cw - 16), y: Math.max(m, R.b - ch - 16) };
   const fitsX = (x) => x >= m && x + cw <= W - m;
   const fitsY = (y) => y >= m && y + ch <= H - m;
@@ -300,14 +325,14 @@ function placeCallout(R, cw, ch, W, H, side) {
   return { x: clampX(R.l), y: clampY(R.b + g) };
 }
 
-function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
+function Callout({ kind, text, rect, side, colX, W, H, show, reduced, isMobile }) {
   const ref = useRef(null);
   const [size, setSize] = useState([CALLOUT_W, CALLOUT_H]);
   const cw = Math.min(CALLOUT_W, W - 20);
   useLayoutEffect(() => {
     if (ref.current) setSize([ref.current.offsetWidth, ref.current.offsetHeight]);
   }, [text, cw]);
-  const pos = rect ? placeCallout(rect, size[0], size[1], W, H, side) : { x: 10, y: 10 };
+  const pos = rect ? placeCallout(rect, size[0], size[1], W, H, side, colX) : { x: 10, y: 10 };
   const before = kind === "before";
   return (
     <div
@@ -448,6 +473,9 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   // "wide" shows the whole page, "push" moves in, "lit" dims and captions.
   const [phaseOf, setPhaseOf] = useState({ i: 0, phase: "wide" });
   const [kick, setKick] = useState(0); // >0 once the reel has been started
+  // Back and dot jumps land on a step's finished state with no animation.
+  const [snapTo, setSnapTo] = useState(-1);
+  const [snapping, setSnapping] = useState(false);
   const started = useRef(false);
   const beat = beats[i];
   const atEnd = i === beats.length - 1;
@@ -460,7 +488,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const clicks = !!beat.click && !newPage && !swap && !reduced;
   // Until this beat's effect runs, derive its opening phase so the previous
   // beat's "lit" state never flashes on the new one.
-  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? (far ? "pull" : "wipe0") : clicks ? "cursor0" : "push";
+  const phase = phaseOf.i === i ? phaseOf.phase : reduced || snapTo === i ? "lit" : newPage ? "wide" : swap ? (far ? "pull" : "wipe0") : clicks ? "cursor0" : "push";
   const lit = phase === "lit";
   const wiping = phase === "wipe0" || phase === "wipe";
   const swapping = swap && (wiping || phase === "pull");
@@ -479,7 +507,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   // zone once the camera settles.
   useEffect(() => {
     const setPhase = (ph) => setPhaseOf({ i, phase: ph });
-    if (reduced) {
+    if (reduced || snapTo === i) {
       setPhase("lit");
       return;
     }
@@ -508,7 +536,14 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       timers.push(setTimeout(push, 40 + CURSOR_MS + 450));
     } else push();
     return () => timers.forEach(clearTimeout);
-  }, [i, reduced, kick, newPage, swap, far, cross, clicks, plan]);
+  }, [i, reduced, kick, newPage, swap, far, cross, clicks, plan, snapTo]);
+
+  // Turn transitions back on once a snapped step has painted.
+  useEffect(() => {
+    if (!snapping) return;
+    const t = setTimeout(() => setSnapping(false), 80);
+    return () => clearTimeout(t);
+  }, [snapping, i]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -516,7 +551,10 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       const t = setTimeout(() => setPlaying(false), readTime(beat.text));
       return () => clearTimeout(t);
     }
-    const t = setTimeout(() => setI((n) => n + 1), readTime(beat.text));
+    const t = setTimeout(() => {
+      setSnapTo(-1);
+      setI((n) => n + 1);
+    }, readTime(beat.text));
     return () => clearTimeout(t);
   }, [playing, lit, i, atEnd, beat.text]);
 
@@ -526,11 +564,12 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const cams = useMemo(() => {
     if (!W) return {};
     const out = {};
-    for (const key of new Set(beats.map((b) => b.frame))) out[key] = wideCamera(frames[key], W, H);
+    const cs = cardScale(frames, W, H);
+    for (const key of new Set(beats.map((b) => b.frame))) out[key] = wideCamera(frames[key], W, H, null, "top", cs);
     const prev = beats[i - 1];
     const next = beats[i + 1];
     // Wide view used by a far swap: shows the before's spot and the after's.
-    const farWide = (n) => wideCamera(frames[beats[n - 1].frame], W, H, [...beats[n - 1].zones, ...beats[n].zones], "zones");
+    const farWide = (n) => wideCamera(frames[beats[n - 1].frame], W, H, [...beats[n - 1].zones, ...beats[n].zones], "zones", cs);
     // The outgoing frame holds still while it fades out.
     if (prev && prev.frame !== beat.frame) out[prev.frame] = plan[i - 1];
     // Once it's hidden, park the next frame where it will open.
@@ -539,7 +578,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       out[next.frame] = !isSwap(beats, i + 1) || isCross(beats, i + 1) ? plan[i + 1] : planned.far[i + 1] ? farWide(i + 1) : zoomCam;
     }
     if (reduced) out[beat.frame] = zoomCam;
-    else if (phase === "wide") out[beat.frame] = wideCamera(frames[beat.frame], W, H);
+    else if (phase === "wide") out[beat.frame] = wideCamera(frames[beat.frame], W, H, beat.zones, "top", cs);
     else if (swapping && far) out[prev.frame] = out[beat.frame] = farWide(i);
     else if (swapping && cross) out[beat.frame] = zoomCam;
     else if (swapping) out[beat.frame] = plan[i - 1];
@@ -556,13 +595,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       setKick(1);
     }
   };
-  const go = (n) => {
+  const go = (n, snap = false) => {
     begin();
-    setI(Math.max(0, Math.min(beats.length - 1, n)));
+    const to = Math.max(0, Math.min(beats.length - 1, n));
+    setSnapTo(snap ? to : -1);
+    if (snap) setSnapping(true);
+    setI(to);
   };
   const toggle = () => {
     begin();
     if (atEnd && !playing) {
+      setSnapTo(-1);
       setI(0);
       setPlaying(true);
     } else setPlaying((p) => !p);
@@ -608,7 +651,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
                 z={active ? 2 : outgoing ? 1 : 0}
                 clip={active && swap && !reduced ? (phase === "wipe0" || phase === "pull" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}
                 clipMs={active && phase === "wipe" ? WIPE_MS : 0}
-                instant={swap && !swapping && beats[i - 1].frame === key}
+                instant={snapping || (swap && !swapping && beats[i - 1].frame === key)}
               />
             );
           })}
@@ -639,10 +682,11 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
             text={beat.text}
             rect={screenRect(beat.zones, zoomCam)}
             side={zoomCam.side}
+            colX={zoomCam.colX}
             W={W}
             H={H}
             show={lit}
-            reduced={reduced}
+            reduced={reduced || snapping}
             isMobile={isMobile}
           />
         )}
@@ -667,7 +711,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
               <button
                 key={n}
                 type="button"
-                onClick={() => { setPlaying(false); go(n); }}
+                onClick={() => { setPlaying(false); go(n, true); }}
                 aria-label={`Step ${n + 1}: ${KIND[b.kind].label}`}
                 aria-current={n === i ? "step" : undefined}
                 style={{
@@ -694,7 +738,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
             ))}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
-            <button type="button" style={{ ...btn, opacity: i === 0 ? 0.35 : 1 }} onClick={() => { setPlaying(false); go(i - 1); }} disabled={i === 0} aria-label="Previous step" >
+            <button type="button" style={{ ...btn, opacity: i === 0 ? 0.35 : 1 }} onClick={() => { setPlaying(false); go(i - 1, true); }} disabled={i === 0} aria-label="Previous step" >
               ←
             </button>
             <button type="button" style={{ ...btn, minWidth: 84 }} onClick={toggle}>

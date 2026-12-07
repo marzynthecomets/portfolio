@@ -149,8 +149,67 @@ def scenario2(anim):
     return svg("".join(o))
 
 
+# =====================================================================
+# Scenario 3 — queer-friendly roommates: a white brownstone with dark
+# windows; one window "turns on" (flickers to lime), a rod slides out on
+# its sill, and a pride flag unrolls down from it and sways to a stop.
+# =====================================================================
+PRIDE = ["#E40303", "#FF8C00", "#FFED00", "#008026", "#24408E", "#732982"]   # six-stripe flag
+
+def scenario3(anim):
+    o = []
+    x, y, w, h = 66, 16, 84, 92                       # facade box
+    o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" {line(fill="#FFFFFF")}/>')
+    o.append(f'<rect x="{x-5}" y="{y-6}" width="{w+10}" height="8" rx="1.5" {line(fill=NAVY)}/>')   # cornice
+    # Upper windows: 2 floors x 2 columns, each with a sill underneath.
+    lit = (0, 1)                                      # (floor, column) of the window that turns on
+    for r, wy in enumerate((y + 12, y + 38)):
+        for c, wx in enumerate((x + 14, x + 48)):
+            if (r, c) == lit and anim:
+                # Starts dark, flickers on/off/on, then stays lime.
+                o.append(f'<rect x="{wx}" y="{wy}" width="22" height="18" rx="1.5" {line(1.6, fill=NAVY)}>'
+                         f'<animate attributeName="fill" values="{NAVY};{LIME};{NAVY};{LIME}" keyTimes="0;0.25;0.45;1" '
+                         f'calcMode="discrete" begin="0.5s" dur="0.45s" fill="freeze"/></rect>')
+            else:
+                o.append(f'<rect x="{wx}" y="{wy}" width="22" height="18" rx="1.5" {line(1.6, fill=LIME if (r, c) == lit else NAVY)}/>')
+            o.append(f'<line x1="{wx}" y1="{wy+21}" x2="{wx+22}" y2="{wy+21}" {line(2.2)}/>')    # sill
+    o.append(f'<rect x="{x+48}" y="{y+64}" width="22" height="18" rx="1.5" {line(1.6, fill=NAVY)}/>')  # ground-floor window
+    o.append(f'<path d="M{x+16} {y+h-10} v-11 a9 9 0 0 1 18 0 v11 z" {line(1.6, fill=NAVY)}/>')       # arched door
+    for k in range(2):                                                                               # stoop steps
+        o.append(f'<rect x="{x+10-k*4}" y="{y+h-10+k*5}" width="{30+k*8}" height="5" {line(1.4, fill=MILK)}/>')
+    o.append(f'<line x1="20" y1="{y+h}" x2="197" y2="{y+h}" {line()}/>')                              # sidewalk
+
+    # Flag: centered under the lit window, hanging from a rod on its sill.
+    # Everything below is drawn around (0,0) = middle of the rod.
+    fx, fy = x + 48 + 11, y + 12 + 21                # window's center x, sill y
+    fw, fh = 26, 24                                  # flag size (a touch wider than the window)
+    stripes = "".join(f'<rect x="{-fw/2}" y="{i*fh/6:.2f}" width="{fw}" height="{fh/6+0.3:.2f}" fill="{col}"/>'
+                      for i, col in enumerate(PRIDE))
+    flag = stripes + f'<rect x="{-fw/2}" y="0" width="{fw}" height="{fh}" {line(1.6)}/>'
+    rod = f'<line x1="{-fw/2-3}" y1="0" x2="{fw/2+3}" y2="0" {line(2.6)}/>'
+    if anim:
+        t_rod, t_unroll, t_sway = 1.05, 1.3, 1.95
+        o.append(f'<g transform="translate({fx} {fy})">')
+        o.append('<defs><clipPath id="unroll">'
+                 # a window onto the flag that grows downward = the flag unrolling
+                 f'<rect x="{-fw/2-4}" y="-2" width="{fw+8}" height="0">'
+                 f'<animate attributeName="height" from="0" to="{fh+6}" begin="{t_unroll}s" dur="0.7s" fill="freeze" {EASE}/></rect>'
+                 '</clipPath></defs>')
+        # Sway: skew pivots at the top edge, so the bottom swings side to side.
+        o.append(f'<g><animateTransform attributeName="transform" type="skewX" values="0;7;-4.5;2;0" '
+                 f'begin="{t_sway}s" dur="1.5s" fill="freeze" {springy(5)}/>'
+                 f'<g clip-path="url(#unroll)">{flag}</g></g>')
+        # Rod slides out from the middle.
+        o.append(f'<g transform="scale(0 1)"><animateTransform attributeName="transform" type="scale" values="0 1;1 1" '
+                 f'begin="{t_rod}s" dur="0.3s" fill="freeze" {EASE}/>{rod}</g>')
+        o.append('</g>')
+    else:
+        o.append(f'<g transform="translate({fx} {fy})">{flag}{rod}</g>')
+    return svg("".join(o))
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-for n, fn in ((1, scenario1), (2, scenario2)):
+for n, fn in ((1, scenario1), (2, scenario2), (3, scenario3)):
     (OUT / f"s{n}.svg").write_text(fn(True))
     (OUT / f"s{n}-static.svg").write_text(fn(False))
 print("wrote", OUT)

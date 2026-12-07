@@ -417,8 +417,8 @@ const SCENARIOS = [
 const LINE = "rgba(153,122,89,0.29)";
 
 function Tasks({ isMobile }) {
-  // Scenario drawings that exist so far (index 0 and 1); the rest stay placeholders.
-  const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2"];
+  // One animated drawing per scenario card (see scripts/franksrooms_scenarios.py).
+  const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
   const scen = (s, k) => (
     <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box" }}>
       {SCEN_ART[k] ? <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" /> : <Placeholder h={117} style={{ borderRadius: 0 }} />}

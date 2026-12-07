@@ -184,28 +184,36 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
 
 // The Brief drawing: a tangled line untangles into a clean path, then icons
 // for each step (search, listing, profile, message) pop in. The SVG animates
-// itself once from the moment it loads, so we only hand it a src once it's on
-// screen. With reduced motion we show the finished frame instead.
+// itself from the moment it loads, so we hand it a src only when it's on
+// screen. Once it has fully left the screen we clear it, so coming back plays
+// it again. With reduced motion we just show the finished frame.
 function BriefArt() {
   const ref = useRef(null);                       // the wrapper we watch
   const reduced = usePrefersReducedMotion();      // user's motion setting
-  const [seen, setSeen] = useState(false);        // has it scrolled into view yet?
+  const [play, setPlay] = useState(0);            // 0 = not showing; 1, 2, 3… = which viewing this is
   useEffect(() => {
     const el = ref.current;
-    // No observer support: just start right away.
-    if (!el || reduced || typeof IntersectionObserver === "undefined") { setSeen(true); return undefined; }
+    // No observer support: just play once right away.
+    if (!el || reduced || typeof IntersectionObserver === "undefined") { setPlay(1); return undefined; }
+    let showing = false;                          // is an animation currently on screen?
+    let count = 0;                                // total plays so far; never goes back down
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setSeen(true); io.disconnect(); }   // play once, then stop watching
-    }, { threshold: 0.4 });
+      if (!showing && e.intersectionRatio >= 0.4) {        // 40% visible: start a fresh play
+        showing = true; count += 1; setPlay(count);
+      } else if (showing && !e.isIntersecting) {           // completely off screen: reset
+        showing = false; setPlay(0);
+      }
+    }, { threshold: [0, 0.4] });                  // get told at "just left" and "40% in"
     io.observe(el);
     return () => io.disconnect();
   }, [reduced]);
-  // Which file to show: still frame, animated version, or nothing yet.
-  const src = reduced ? "/franksrooms/brief/brief-static.svg" : seen ? "/franksrooms/brief/brief.svg" : null;
+  // The ?play= number makes each viewing a brand-new image, so the browser
+  // restarts the animation instead of reusing the one that already finished.
+  const src = reduced ? "/franksrooms/brief/brief-static.svg" : play ? `/franksrooms/brief/brief.svg?play=${play}` : null;
   return (
-    // aspectRatio holds the space open before the image loads, so nothing jumps.
+    // aspectRatio holds the space open while there's no image, so nothing jumps.
     <div ref={ref} style={{ width: "100%", maxWidth: 405, aspectRatio: "405 / 372", margin: "0 auto" }}>
-      {src && <img src={src} alt="" width={405} height={372} style={{ width: "100%", height: "auto", display: "block" }} />}
+      {src && <img key={src} src={src} alt="" width={405} height={372} style={{ width: "100%", height: "auto", display: "block" }} />}
     </div>
   );
 }

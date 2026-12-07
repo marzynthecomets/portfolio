@@ -585,13 +585,13 @@ export default function FranksroomsCaseStudy() {
             </h2>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 20 }}>
               {[
-                ["Who: the client", <><b>FranksRooms</b> is a platform for users to post and find sublet listings.</>],
-                ["What", <>A usability study to learn how users search for sublets and evaluate listings <b>and</b> listers.</>],
-                ["Why", <>To help FranksRooms users find:<ul style={{ margin: "0", paddingLeft: 22 }}><li><b>Sublets</b> that meet their needs</li><li><b>Roommates</b> they share values with and feel safe living with.</li></ul></>],
-                ["How", <>Moderated in-person lab testing of the site with eye-tracking and interviews. Additional analysis of Google Analytics data.</>],
-              ].map(([k, v]) => (
+                ["Who: the client", "01-who", "", <><b>FranksRooms</b> is a platform for users to post and find sublet listings.</>],
+                ["What", "02-what", "", <>A usability study to learn how users search for sublets and evaluate listings <b>and</b> listers.</>],
+                ["Why", "03-why", "", <>To help FranksRooms users find:<ul style={{ margin: "0", paddingLeft: 22 }}><li><b>Sublets</b> that meet their needs</li><li><b>Roommates</b> they share values with and feel safe living with.</li></ul></>],
+                ["How", "04-how", "", <>Moderated in-person lab testing of the site with eye-tracking and interviews. Additional analysis of Google Analytics data.</>],
+              ].map(([k, art, , v]) => (
                 <div key={k} style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 24 }}>
-                  <Placeholder h={154} style={{ borderRadius: 0 }} />
+                  <img src={`/franksrooms/tldr/${art}.svg`} alt="" width={344} height={154} style={{ width: "100%", height: "auto", display: "block" }} />
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     <h3 style={eyebrow()}>{k}</h3>
                     <div style={sans(16, { lineHeight: "22px" })}>{v}</div>

@@ -6,6 +6,7 @@ import { C, F, DM_SANS_OPSZ } from "./tnsShared.jsx";
 
 export const CASE_STUDIES = [
   { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" },
+  { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" },
   { route: "nebo", label: "Nebo", href: "#/nebo" },
 ];
 export const RESEARCH = [

@@ -4,7 +4,7 @@ import NeboCaseStudy from "./NeboCaseStudy.jsx";
 import NutritionSourceCaseStudyV2 from "./NutritionSourceCaseStudyV2.jsx";
 import QueeringIntakeForms from "./QueeringIntakeForms.jsx";
 import RsvInfodemics from "./RsvInfodemics.jsx";
-import FranksroomsReelsPreview from "./FranksroomsReelsPreview.jsx";
+import FranksroomsCaseStudy from "./FranksroomsCaseStudy.jsx";
 import { UnderConstruction } from "./SiteNav.jsx";
 import { useIsMobile } from "./tnsShared.jsx";
 import TypeTuner, { tunerEnabled } from "./TypeTuner.jsx";
@@ -43,7 +43,7 @@ function Page({ route }) {
   if (route === "nutrition-source") return <NutritionSourceCaseStudyV2 />;
   if (route === "queering-intake-forms") return <QueeringIntakeForms />;
   if (route === "rsv-infodemics") return <RsvInfodemics />;
-  if (route === "franksrooms-reels") return <FranksroomsReelsPreview />;
+  if (route === "franksrooms") return <FranksroomsCaseStudy />;
   return <Home />;
 }
 

@@ -1,0 +1,731 @@
+import React, { useEffect, useState } from "react";
+import SiteNav from "./SiteNav.jsx";
+import BeforeAfterReel from "./BeforeAfterReel.jsx";
+import { C, F, DM_SANS_OPSZ, useIsMobile, usePrefersReducedMotion } from "./tnsShared.jsx";
+import { FRAMES, SEARCH_REEL, LOCATION_REEL, WELCOME_REEL } from "./franksroomsReels.js";
+
+// FranksRooms usability case study.
+// Source: Figma file "frankies", frame 5:2022. Gray boxes in that frame are
+// image placeholders; they render here as dashed placeholders until art lands.
+
+const NAVY = C.navy;
+const LIME = C.lime100; // #E4F262
+const LIME50 = "#F8FFB7";
+const MILK = "#FFFDFA";
+const SAND = "#F4EEE3";
+const CREAM = "#FFFCF7";
+const QUOTE_BORDER = "#1B0C9D";
+const STUDY = "/franksrooms/study";
+
+/* ---------- Layout ---------- */
+// The Figma frame is 1280 wide with content in an 880 column, 280 from the
+// left (the "On this page" rail sits in that left gutter).
+function useWide() {
+  const [w, setW] = useState(typeof window !== "undefined" && window.innerWidth >= 1180);
+  useEffect(() => {
+    const on = () => setW(window.innerWidth >= 1180);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}
+
+function Band({ id, bg, children, wide, isMobile, pad = [64, 80], gap = 40, style }) {
+  return (
+    <section
+      id={id}
+      style={{ background: bg, scrollMarginTop: 0, ...style }}
+    >
+      <div
+        style={{
+          maxWidth: 1280,
+          margin: "0 auto",
+          boxSizing: "border-box",
+          padding: isMobile ? `${pad[0] * 0.6}px 20px ${pad[1] * 0.6}px` : wide ? `${pad[0]}px 120px ${pad[1]}px 280px` : `${pad[0]}px 48px ${pad[1]}px`,
+          display: "flex",
+          flexDirection: "column",
+          gap: isMobile ? Math.round(gap * 0.7) : gap,
+        }}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Type ---------- */
+const sans = (size, extra = {}) => ({ margin: 0, fontFamily: F.sans, fontWeight: 400, fontSize: size, color: NAVY, ...DM_SANS_OPSZ, ...extra });
+const mono = (size, extra = {}) => ({ margin: 0, fontFamily: F.mono, fontWeight: 400, fontSize: size, color: NAVY, textTransform: "uppercase", ...extra });
+
+function H2({ children, center, color = NAVY, isMobile, id }) {
+  return (
+    <h2 id={id} style={sans(isMobile ? 30 : 40, { lineHeight: 1.25, letterSpacing: "1.23px", textAlign: center ? "center" : "left", color, textWrap: "balance" })}>
+      {children}
+    </h2>
+  );
+}
+function Lead({ children, center, isMobile }) {
+  return <p style={sans(isMobile ? 17 : 18, { lineHeight: "24.48px", textAlign: center ? "center" : "left", textWrap: "pretty" })}>{children}</p>;
+}
+const eyebrow = (size = 18) => mono(size, { fontWeight: 500, letterSpacing: "1.82px", lineHeight: 1.1 });
+
+/* ---------- Pieces ---------- */
+function Placeholder({ h, round, style }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        width: round ? h : "100%",
+        height: h,
+        flex: "none",
+        borderRadius: round ? "50%" : 9,
+        background: "repeating-linear-gradient(135deg, rgba(16,9,76,0.06) 0 10px, rgba(16,9,76,0.02) 10px 20px)",
+        border: "1px dashed rgba(16,9,76,0.35)",
+        boxSizing: "border-box",
+        ...style,
+      }}
+    />
+  );
+}
+
+function Card({ children, bg = MILK, style, pad = 40, isMobile }) {
+  return (
+    <div
+      style={{
+        background: bg,
+        border: `0.5px solid ${NAVY}`,
+        borderRadius: 12,
+        padding: isMobile ? 20 : pad,
+        boxSizing: "border-box",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Quote({ children, isMobile }) {
+  return (
+    <blockquote
+      style={{
+        margin: 0,
+        background: LIME50,
+        border: `6px solid ${QUOTE_BORDER}`,
+        borderRadius: 20,
+        padding: isMobile ? "16px 18px" : "22px 36px",
+        fontFamily: "'Covered By Your Grace', cursive",
+        fontSize: isMobile ? 21 : 24,
+        lineHeight: isMobile ? "28px" : "32px",
+        letterSpacing: "0.48px",
+        color: NAVY,
+        textAlign: "center",
+        textWrap: "balance",
+      }}
+    >
+      {children}
+    </blockquote>
+  );
+}
+
+function Stat({ n, children, source, isMobile, style }) {
+  return (
+    <div
+      style={{
+        background: MILK,
+        border: `0.468px solid ${NAVY}`,
+        borderRadius: 11.2,
+        padding: 18.7,
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        boxSizing: "border-box",
+        ...style,
+      }}
+    >
+      <p style={sans(isMobile ? 38 : 44, { lineHeight: "48.4px", letterSpacing: "0.44px" })}>{n}</p>
+      <p style={sans(16, { lineHeight: 1.3 })}>{children}</p>
+      {source && <p style={mono(12, { marginTop: 4 })}>- {source}</p>}
+    </div>
+  );
+}
+function StatRow({ children, isMobile }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: isMobile ? 14 : 33.5 }}>
+      {children}
+    </div>
+  );
+}
+
+// An evidence panel: an all-caps headline, a paragraph, optional quotes, and a
+// still or video from the study (top corners rounded, flush with the bottom).
+function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile }) {
+  const quoteEls = quotes.map((q) => <Quote key={q} isMobile={isMobile}>{q}</Quote>);
+  return (
+    <Card isMobile={isMobile} style={{ paddingBottom: media && !media.inset ? 0 : isMobile ? 20 : 40, display: "flex", flexDirection: "column", gap: isMobile ? 16 : 20 }}>
+      <h4 style={mono(isMobile ? 18 : 24, { fontWeight: 500, letterSpacing: "1.82px", lineHeight: isMobile ? "24px" : "30px", textAlign: "center", textWrap: "balance" })}>{title}</h4>
+      {quoteFirst && quoteEls}
+      {children && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {(Array.isArray(children) ? children : [children]).map((c, k) => (
+            <p key={k} style={sans(isMobile ? 17 : 20, { lineHeight: "26px", letterSpacing: "0.6px", textAlign: "center", textWrap: "pretty" })}>{c}</p>
+          ))}
+        </div>
+      )}
+      {!quoteFirst && quoteEls}
+      {media && <Media {...media} isMobile={isMobile} />}
+    </Card>
+  );
+}
+
+function Media({ src, video, alt, w, h, inset, isMobile }) {
+  const frame = {
+    width: "100%",
+    maxWidth: w,
+    alignSelf: "center",
+    marginTop: isMobile ? 4 : 10,
+    border: inset ? "none" : `1px solid ${NAVY}`,
+    borderBottom: inset ? "none" : 0,
+    borderRadius: inset ? 0 : "20px 20px 0 0",
+    overflow: "hidden",
+    display: "block",
+    lineHeight: 0,
+  };
+  return (
+    <figure style={{ margin: 0, ...frame }}>
+      {video ? (
+        <video src={video} poster={src} muted loop playsInline autoPlay aria-label={alt} style={{ width: "100%", height: "auto", display: "block" }} />
+      ) : (
+        <img src={src} alt={alt} width={w} height={h} loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
+      )}
+    </figure>
+  );
+}
+
+function FindingIntro({ n, title, children, isMobile, id }) {
+  return (
+    <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 20 : 70 }}>
+      <Placeholder h={isMobile ? 140 : 260} round />
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+        <p style={mono(isMobile ? 22 : 28, { letterSpacing: "1.23px", lineHeight: 1.4 })}>Finding {n}</p>
+        <H2 isMobile={isMobile} id={id}>{title}</H2>
+        <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty" })}>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Issue({ children, aside, isMobile }) {
+  return (
+    <Card isMobile={isMobile} style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: "center", gap: isMobile ? 20 : 42 }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12, textAlign: aside ? "left" : "center" }}>
+        <h3 style={mono(isMobile ? 20 : 24, { fontWeight: 500, letterSpacing: "1.82px", lineHeight: 1.2 })}>The issue</h3>
+        {(Array.isArray(children) ? children : [children]).map((c, k) => (
+          <p key={k} style={sans(isMobile ? 17 : 20, { lineHeight: "26px", letterSpacing: "0.6px", textWrap: "pretty" })}>{c}</p>
+        ))}
+      </div>
+      {aside}
+    </Card>
+  );
+}
+
+function ReelBand({ title, reel, isMobile, wide, id }) {
+  return (
+    <Band id={id} bg={NAVY} isMobile={isMobile} wide={wide} gap={28}>
+      <H2 center color={LIME} isMobile={isMobile}>{title}</H2>
+      <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} />
+    </Band>
+  );
+}
+
+/* ---------- Methods accordion ---------- */
+const METHODS = [
+  {
+    q: "What do users do?",
+    a: "We invited ten study participants to our usability testing lab at Pratt to learn how they used the platform to accomplish tasks along a user journey. We gave them a set of testing tasks and recorded what they did and how they did it to understand how the platform helps or hinders the search and what we can do to help.",
+  },
+  {
+    q: "What do users see?",
+    a: "We used Tobii eye-tracking software during our tests to detect what users specifically looked at, what they saw, but more importantly, what they looked for and missed.",
+  },
+  {
+    q: "What do users say?",
+    a: "After testing, we interviewed users about their experience searching for sublets, their experiences on other platforms, and what signals they look out for when deciding who to live with. We also had users complete a SUS (System Usability Scale) survey to set a baseline for the overall experience on the site.",
+  },
+  {
+    q: "What does the site data say?",
+    a: "We analyzed the past year of site visitor data using Google Analytics to understand historical patterns of usage that no one individual tester could have taught us.",
+  },
+];
+
+function PlusMinus({ open }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: 30, height: 30, flex: "none", borderRadius: "50%", background: LIME, border: `0.5px solid ${NAVY}`, display: "grid", placeItems: "center" }}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" stroke={NAVY} strokeWidth="1.2" strokeLinecap="round">
+        <line x1="1" y1="9" x2="17" y2="9" />
+        {!open && <line x1="9" y1="1" x2="9" y2="17" />}
+      </svg>
+    </span>
+  );
+}
+
+function Methods({ isMobile }) {
+  const [open, setOpen] = useState(0);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", width: isMobile ? "100%" : 390, flex: "none" }}>
+      {METHODS.map((m, k) => {
+        const isOpen = open === k;
+        return (
+          <div key={m.q} style={{ borderTop: k === 0 ? `0.5px solid ${NAVY}` : "none", borderBottom: `0.5px solid ${NAVY}` }}>
+            <h3 style={{ margin: 0 }}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`method-${k}`}
+                id={`method-btn-${k}`}
+                onClick={() => setOpen(isOpen ? -1 : k)}
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "20px 0", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}
+              >
+                <span style={mono(isMobile ? 16 : 18, { letterSpacing: "2px", lineHeight: "24.8px" })}>{m.q}</span>
+                <PlusMinus open={isOpen} />
+              </button>
+            </h3>
+            <div id={`method-${k}`} role="region" aria-labelledby={`method-btn-${k}`} hidden={!isOpen} style={{ paddingBottom: 20, marginTop: -9 }}>
+              <p style={sans(16, { lineHeight: "21.76px" })}>{m.a}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- The study: scenarios → tasks ---------- */
+const SCENARIOS = [
+  ["Annie is unfamiliar with NYC and doesn't know where she wants to live, but she does know her budget and her internship start and end dates.", "Search for listings within time and budget parameters."],
+  ["Annie learns the magazine office where she'll be interning is in Williamsburg. She wants to live fairly close since her days will be early and long.", "Narrow your search and find a listing in or near Williamsburg."],
+  ["Annie realizes she'd prefer to live with other young women and that she'd like queer-friendly roommates since she identifies as queer.", "Find a listing that is LGBTQIA+ friendly. Then evaluate the quality of the listing and reach out to the lister if the listing meets your criteria."],
+];
+const LINE = "rgba(153,122,89,0.29)";
+
+function Tasks({ isMobile }) {
+  const scen = (s) => (
+    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box" }}>
+      <Placeholder h={117} style={{ borderRadius: 0 }} />
+      <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
+    </div>
+  );
+  const task = (t, k) => (
+    <div style={{ background: MILK, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 11.2, boxSizing: "border-box" }}>
+      <p style={mono(13, { letterSpacing: "1.7px", lineHeight: "17px" })}>Task {k + 1}</p>
+      <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{t}</p>
+    </div>
+  );
+  const badge = (k) => (
+    <span aria-hidden="true" style={{ width: 18.7, height: 18.7, borderRadius: "50%", background: NAVY, color: LIME, display: "grid", placeItems: "center", fontFamily: F.sans, fontWeight: 700, fontSize: 10.3, position: "relative", zIndex: 1 }}>
+      {k + 1}
+    </span>
+  );
+  if (isMobile) {
+    return (
+      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 28 }}>
+        {SCENARIOS.map(([s, t], k) => (
+          <li key={k} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {scen(s)}
+            <div style={{ display: "flex", justifyContent: "center" }}>{badge(k)}</div>
+            {task(t, k)}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
+      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s)}</li>)}
+      {/* Connector: a short stem from each scenario, a badge on a shared rail, a stem down to each task. */}
+      <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: 71 }}>
+        <div style={{ position: "absolute", left: 127, right: 127, top: 34.4, height: 1.9, background: LINE }} />
+        {[0, 1, 2].map((k) => (
+          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, bottom: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{ width: 1.9, height: 26, background: LINE }} />
+            {badge(k)}
+            <div style={{ width: 1.9, height: 26, background: LINE }} />
+          </div>
+        ))}
+      </li>
+      {SCENARIOS.map(([, t], k) => <li key={`t${k}`} style={{ gridRow: 3, gridColumn: k + 1, display: "flex", flexDirection: "column", alignSelf: "start" }}>{task(t, k)}</li>)}
+    </ol>
+  );
+}
+
+/* ---------- On this page ---------- */
+const TOC = [
+  ["tldr", "TL;DR"],
+  ["brief", "The Brief"],
+  ["methods", "How We Did It"],
+  ["study", "The Study"],
+  ["results", "Results"],
+];
+
+function useActive(ids) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      let cur = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 160) cur = id;
+      }
+      setActive(cur);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, [ids]);
+  return active;
+}
+
+function Rail({ active, onJump }) {
+  return (
+    <nav aria-label="On this page" style={{ display: "flex", flexDirection: "column", width: 180 }}>
+      <p style={mono(14, { letterSpacing: "1.82px", lineHeight: "18.2px", margin: "0 0 12px" })}>On this page</p>
+      {TOC.map(([id, label]) => {
+        const on = active === id;
+        return (
+          <a
+            key={id}
+            href={`#${id}`}
+            onClick={(e) => { e.preventDefault(); onJump(id); }}
+            aria-current={on ? "location" : undefined}
+            style={{ ...sans(16, { lineHeight: "21px", fontWeight: on ? 500 : 400, color: on ? LIME : NAVY }), background: on ? NAVY : "transparent", padding: "8px 12px", textDecoration: "none", display: "block", marginBottom: 4 }}
+          >
+            {label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+/* ---------- Page ---------- */
+export default function FranksroomsCaseStudy() {
+  const isMobile = useIsMobile();
+  const wide = useWide() && !isMobile;
+  const reduced = usePrefersReducedMotion();
+  const [ids] = useState(() => TOC.map(([id]) => id));
+  const active = useActive(ids);
+  const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+
+  const p = { isMobile, wide };
+  return (
+    <main style={{ background: CREAM, width: "100%", overflowX: "clip", minHeight: "100vh" }}>
+      <SiteNav isMobile={isMobile} current="franksrooms" />
+
+      {/* Hero */}
+      <header style={{ background: NAVY, padding: isMobile ? "36px 20px" : "47px 132px", display: "flex", flexDirection: "column", gap: 14, textAlign: "center" }}>
+        <h1 style={sans(isMobile ? 32 : 49, { color: "#fff", lineHeight: 1.14, letterSpacing: isMobile ? "0.6px" : "1.47px", textWrap: "balance", maxWidth: 1016, margin: "0 auto" })}>
+          Like what you see? Using eye-tracking to optimize FranksRoom, a sublet platform.
+        </h1>
+        <p style={mono(isMobile ? 14 : 18, { color: LIME, letterSpacing: isMobile ? "1.6px" : "2.34px", lineHeight: "23.4px" })}>
+          Helping current and future New Yorkers find sublets that fit their needs.
+        </p>
+      </header>
+      <Placeholder h={isMobile ? 220 : 410} style={{ borderRadius: 4 }} />
+      <div style={{ background: LIME }}>
+        <div style={{ maxWidth: 1280, margin: "0 auto", padding: isMobile ? "36px 20px" : "60px 120px", display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 28 : 130, boxSizing: "border-box" }}>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={mono(18, { fontWeight: 500, lineHeight: 1 })}>The team</p>
+            <p style={mono(20, { fontWeight: 300, lineHeight: "28px" })}>Mars Nevada / Arcadia Calimano / Kirsten Segeren / Marianne Benyamin</p>
+            <p style={sans(18, { lineHeight: "24px" })}>All team members contributed to both research and design.</p>
+          </div>
+          <div style={{ width: isMobile ? "auto" : 409, display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={mono(18, { fontWeight: 500, lineHeight: 1 })}>My role</p>
+            <p style={mono(20, { fontWeight: 300, lineHeight: "29px", letterSpacing: "0.4px" })}>
+              Study design / Test moderation / Interviews / Data analysis / Recommendation synthesis &amp; design
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position: "relative" }}>
+        {wide && (
+          <div style={{ position: "absolute", top: 80, bottom: 0, left: "max(60px, calc(50% - 580px))", zIndex: 5, pointerEvents: "none" }}>
+            <div style={{ position: "sticky", top: 24, pointerEvents: "auto" }}>
+              <Rail active={active} onJump={jump} />
+            </div>
+          </div>
+        )}
+
+        {/* TL;DR */}
+        <Band id="tldr" bg={CREAM} {...p} pad={[80, 80]}>
+          <div style={{ border: `0.5px solid ${NAVY}`, borderRadius: 24, padding: isMobile ? "24px 18px" : "32px 44px 44px", display: "flex", flexDirection: "column", gap: 20 }}>
+            <h2 style={sans(isMobile ? 32 : 40, { fontWeight: 700, letterSpacing: "1.23px", lineHeight: "50px" })}>
+              TL;DR <span style={{ fontWeight: 400 }}>:)</span>
+            </h2>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 20 }}>
+              {[
+                ["Who: the client", <><b>FranksRooms</b> is a platform for users to post and find sublet listings.</>],
+                ["What", <>A usability study to learn how users search for sublets and evaluate listings <b>and</b> listers.</>],
+                ["Why", <>To help FranksRooms users find:<ul style={{ margin: "0", paddingLeft: 22 }}><li><b>Sublets</b> that meet their needs</li><li><b>Roommates</b> they share values with and feel safe living with.</li></ul></>],
+                ["How", <>Moderated in-person lab testing of the site with eye-tracking and interviews. Additional analysis of Google Analytics data.</>],
+              ].map(([k, v]) => (
+                <div key={k} style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 24 }}>
+                  <Placeholder h={154} style={{ borderRadius: 0 }} />
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <h3 style={eyebrow()}>{k}</h3>
+                    <div style={sans(16, { lineHeight: "22px" })}>{v}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ background: LIME50, borderRadius: 12, padding: isMobile ? "24px 20px" : "33px 32px", display: "flex", flexDirection: "column", gap: 20, marginTop: 20 }}>
+              <h3 style={eyebrow()}>What we found</h3>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, auto)", justifyContent: "space-between", gap: isMobile ? 20 : 0 }}>
+                {[
+                  ["9/10", "had difficulty with search & filtering"],
+                  ["8/10", "struggled with location & map"],
+                  ["7/10", "couldn't find who listings were open to"],
+                  ["6/10", "found listing pages incomplete or hard to scan"],
+                ].map(([n, t], k) => (
+                  <li key={n} style={{ display: "flex", gap: isMobile ? 0 : 34, alignItems: "stretch" }}>
+                    {!isMobile && k > 0 && <span aria-hidden="true" style={{ width: 1, background: NAVY, opacity: 0.6, flex: "none" }} />}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: isMobile ? "auto" : 150 }}>
+                      <p style={mono(32, { fontWeight: 500, textTransform: "none" })}>{n}</p>
+                      <p style={sans(16, { fontWeight: 600, lineHeight: 1.3 })}>{t}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
+              <h3 style={eyebrow()}>What we delivered</h3>
+              <p style={sans(18, { lineHeight: "24.48px" })}>
+                A report breaking down our findings and our research-backed design recommendations.
+                <br />Annotated design files with implementation considerations.
+                <br />Success metric planning for future A/B testing.
+              </p>
+            </div>
+          </div>
+        </Band>
+
+        {/* The Brief */}
+        <Band id="brief" bg={SAND} {...p} pad={[80, 80]}>
+          <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 28 : 70, alignItems: "flex-start" }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16 }}>
+              <H2 isMobile={isMobile}>The Brief</H2>
+              <Lead isMobile={isMobile}><b>FranksRooms</b> connects people looking for sublets they can afford, with people they actually like.</Lead>
+              <Lead isMobile={isMobile}>Our team was tasked with understanding the journey users take to find sublets, analyzing how they navigate the platform, and eliminating friction along the way.</Lead>
+              <Lead isMobile={isMobile}><b>Our goal?</b></Lead>
+              <Lead isMobile={isMobile}>Connect more seekers with listings that fit their needs and turn empty rooms and apartments into homes.</Lead>
+            </div>
+            <div style={{ flex: 1, width: "100%" }}><Placeholder h={isMobile ? 240 : 372} style={{ borderRadius: 0 }} /></div>
+          </div>
+        </Band>
+
+        {/* The Methods */}
+        <Band id="methods" bg={CREAM} {...p} gap={28}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <H2 isMobile={isMobile}>The Methods</H2>
+            <Lead isMobile={isMobile}>We wanted to understand the full picture of how users experience FranksRooms. For this project, we chose methods that answered our questions.</Lead>
+          </div>
+          <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 24 : 70, alignItems: "stretch" }}>
+            <Methods isMobile={isMobile} />
+            <div style={{ flex: 1, minHeight: isMobile ? 220 : 446 }}><Placeholder h="100%" style={{ borderRadius: 0, minHeight: isMobile ? 220 : 446 }} /></div>
+          </div>
+        </Band>
+
+        {/* The Study */}
+        <Band id="study" bg={SAND} {...p} gap={64}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <H2 center isMobile={isMobile}>The Study</H2>
+              <Lead center isMobile={isMobile}>To choose our tasks, we started with whom a FranksRoom user might be, and what they might need.</Lead>
+            </div>
+            <div style={{ background: LIME50, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", gap: isMobile ? 20 : 70 }}>
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 24 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  <h3 style={mono(isMobile ? 24 : 28, { letterSpacing: "2px", lineHeight: 1 })}>Meet Annie*</h3>
+                  <p style={sans(16, { lineHeight: "21.76px" })}>Annie is a college student at Ohio State. She just got a summer internship in New York City and needs to find a short-term sublet for the summer.</p>
+                  <p style={sans(16, { lineHeight: "21.76px" })}>It’ll be her first time having roommates outside of her college dorm and she’s nervous she won’t like who she ends up with.</p>
+                </div>
+                <p style={sans(12, { fontStyle: "italic", color: "#595859" })}>*Annie is a persona for storytelling purposes.</p>
+              </div>
+              <Placeholder h={isMobile ? 180 : 286} round />
+            </div>
+          </div>
+          <Tasks isMobile={isMobile} />
+          <div style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 40px", display: "flex", flexDirection: "column", gap: 20, alignItems: "center", textAlign: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <h3 style={mono(20, { letterSpacing: "2px", lineHeight: "24.8px" })}>Who we gave the tasks to</h3>
+              <p style={mono(isMobile ? 13 : 16, { lineHeight: "21.76px" })}>10 participants · 4 male, 6 female · 20s–30s · NYC metro</p>
+            </div>
+            <div style={{ display: "flex", gap: isMobile ? 8 : 16, flexWrap: "wrap", justifyContent: "center" }}>
+              {Array.from({ length: 10 }, (_, k) => <Placeholder key={k} h={54} style={{ width: isMobile ? 44 : 58, borderRadius: 0 }} />)}
+            </div>
+            <p style={sans(16, { fontWeight: 600, lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Many of our participants had once been Annie: new to the city, searching for a place to call home.</p>
+            <p style={sans(16, { lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Participants included queer and female renters, several of whom had searched for roommates with these concerns in mind.</p>
+          </div>
+        </Band>
+
+        {/* Analysis & Synthesis */}
+        <Band bg={CREAM} {...p} gap={28}>
+          <H2 center isMobile={isMobile}>Analysis &amp; Synthesis</H2>
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 20 }}>
+            {[
+              ["Eye-tracking data", "We analyzed eye-tracking data, identifying patterns in gaze paths, moments of confusion and scrutiny."],
+              ["Qualitative interviews", "We reviewed recordings and transcripts for themes, then sorted our findings into an affinity map."],
+              ["Google Analytics", "We examined trends and behaviors in visitors to the site, looking where people landed and dropped."],
+              ["SUS - System Usability Scale", "We had our participants fill out a standardized questionnaire about overall usability."],
+            ].map(([k, v]) => (
+              <div key={k} style={{ border: `1px solid ${NAVY}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 24 }}>
+                <Placeholder h={154} />
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <h3 style={eyebrow()}>{k}</h3>
+                  <p style={sans(16, { lineHeight: "22px" })}>{v}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Band>
+
+        {/* Finding 1 */}
+        <Band id="results" bg={SAND} {...p} gap={40}>
+          <FindingIntro n={1} title="The search gone wrong." isMobile={isMobile}>
+            Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…
+          </FindingIntro>
+          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+            <Issue isMobile={isMobile}>
+              {["Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust of the system.", "They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself."]}
+            </Issue>
+            <Quote isMobile={isMobile}>“Once I see things that don’t match up to what I was searching, I’m like damn I can’t trust the filter system.” — P9</Quote>
+            <StatRow isMobile={isMobile}>
+              <Stat n="9/10" isMobile={isMobile}>participants encountered difficulty in search and filtering.</Stat>
+              <Stat n="6x" isMobile={isMobile}>Average number of returns to search inputs before a user could complete one task.</Stat>
+              <Stat n="25%" source="Google Analytics site data" isMobile={isMobile}>of all site sessions that started on the results page went straight back to the homepage.</Stat>
+            </StatRow>
+            <Evidence
+              title="A lack of filter visibility compounds the issue"
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/gaze-filters.webp`, w: 707, h: 399, alt: "Gaze path replay of participant P9 on the FranksRooms homepage, from first entering search criteria to first noticing the location and date fields were empty." }}
+            >
+              {[
+                <>Even when filters worked, participants were losing them on the page because the <b>filters are small and would scroll away as they scrolled.</b></>,
+                <>Here’s a gaze path replay. It took <b>1 minute and 33 seconds</b> before P9 realized their search criteria wasn’t active.</>,
+              ]}
+            </Evidence>
+          </div>
+        </Band>
+        <ReelBand title="So we made some design changes..." reel={SEARCH_REEL} {...p} />
+
+        {/* Finding 2 */}
+        <Band bg={CREAM} {...p} gap={40}>
+          <FindingIntro n={2} title="Neighborhood confusion" isMobile={isMobile}>
+            Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…
+          </FindingIntro>
+          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+            <Issue isMobile={isMobile}>Location fit is a priority for seekers, but unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search.</Issue>
+            <StatRow isMobile={isMobile}>
+              <Stat n="8/10" isMobile={isMobile}>participants struggled with location and map issues</Stat>
+              <Stat n="7/10" isMobile={isMobile}>found neighborhood labels unclear or incorrect</Stat>
+              <Stat n="47%" source="Google Analytics site data" isMobile={isMobile}>of visitors land directly on listings, bypassing the initial location search.</Stat>
+            </StatRow>
+            <Evidence
+              title="Users are looking at titles for location, but not all titles have it."
+              quotes={["“So I like the title like ‘in Bushwick’... but some of these are just ‘I have a studio apartment’ like I didn’t go to that one cause I don’t know where that is.” — P9"]}
+              quoteFirst
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/titles.webp`, w: 799, h: 357, inset: true, alt: "Two listing cards side by side. Left: the listing title has location information. Right: the listing title does not have location information." }}
+            />
+            <Evidence
+              title="There are location tags, but they’re going unseen"
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/tag-skipping.webp`, w: 707, h: 397, alt: "Gaze replay of a participant scanning search results and skipping over the location tags at the top left of each card." }}
+            >
+              In an analysis of gaze data, location tags on the cards in the top left of the cards were usually skipped over since they are far from the main grouping of information on the card. They’re also often incomplete or incorrect.
+            </Evidence>
+            <Evidence
+              title="The map tool is also going undiscovered"
+              quotes={["“I didn't even notice they had a map here. I guess this would be helpful.” — P8"]}
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/left-fixations.webp`, w: 707, h: 400, alt: "Opacity map of where testers looked on the results page: bright areas cluster on the left, away from the map view toggle on the right." }}
+            >
+              Opacity maps show us where testers are actually looking (see the bright spots), primarily to the left of the page, missing the map view toggle.
+            </Evidence>
+            <Evidence
+              title="Lack of transit information slows users down"
+              quotes={[
+                "On Streeteasy, “I love how it shows you what subways you're near.” — P4",
+                "“I want like, you know, it to be close to transportation.” — P9",
+                "Wanted “information on like how close each apartment is to certain things like the train.” — P7",
+              ]}
+              isMobile={isMobile}
+            >
+              Users in NYC heavily value information about proximity to transit for their daily commute but the listings do not include that information.
+            </Evidence>
+          </div>
+        </Band>
+        <ReelBand title="Which led us to these design changes..." reel={LOCATION_REEL} {...p} />
+
+        {/* Finding 3 */}
+        <Band bg={SAND} {...p} gap={64}>
+          <FindingIntro n={3} title="Who’s welcome and who fits?" isMobile={isMobile}>
+            Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...
+          </FindingIntro>
+          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+            <Issue
+              isMobile={isMobile}
+              aside={<Stat n="65%" source="Google Analytics site data" isMobile={isMobile} style={{ width: isMobile ? "100%" : 370, flex: "none" }}>Of user profiles were viewed by two or fewer people.</Stat>}
+            >
+              <>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>
+            </Issue>
+            <StatRow isMobile={isMobile}>
+              <Stat n="7/10" isMobile={isMobile}>participants struggled to find information about whom listings were “suitable for,” aka, <b>who was welcome.</b></Stat>
+              <Stat n="7/10" isMobile={isMobile}>found lifestyle and values labels were vague and unclear in their meaning or just not specific enough.</Stat>
+              <Stat n="30s" source="Google Analytics site data" isMobile={isMobile}>Average time spent on a profile, not enough for reading, just glancing.</Stat>
+            </StatRow>
+            <Evidence
+              title="Listers can have strong preferences on who they live with but that’s buried on the listings"
+              quotes={["“I don't want to be shown units that are looking for specifically people who identify as female, because then it's just wasting my time. Why am I having to click in to find that out.” — P3, male"]}
+              quoteFirst
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/suitable-for.webp`, w: 707, h: 155, alt: "Listing page crop showing the “Suitable for” section partway down the page." }}
+            >
+              Many of the FranksRooms audience are female, and prefer to live with other women but the “Suitable For” section is more than halfway down the listing page.
+            </Evidence>
+            <Evidence
+              title="Lifestyle & values are on the profile, but few are even getting to the profile page"
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/profile-link.webp`, w: 707, h: 399, alt: "Listing page with the small lister avatar highlighted and a note: users must click here to get to the profile page." }}
+            >
+              On listing pages, the profile for the lister is small and not obviously clickable compared to other elements on the page.
+            </Evidence>
+            <Evidence
+              title="Lifestyle & values information is buried on the profile & difficult to scan quickly"
+              isMobile={isMobile}
+              media={{ src: `${STUDY}/lifestyle-gaze.webp`, w: 680, h: 484, inset: true, alt: "Gaze replay over the profile's Lifestyle section, where each answer tag sits far from its label." }}
+            >
+              Even when participants got to the profile page, the lifestyle information about listers is at the very bottom, and the gap between the label and the input means users are either not looking at them or are working too hard to read them.
+            </Evidence>
+            <Evidence
+              title="Profiles tell you about the lister, but not the other roommates"
+              quotes={[
+                "”But then again, yeah, how would I know if they're LGBTQ-friendly if these profiles only show the people leaving [moving out]?” — P8",
+                "“It looks like it has a roommate with it, so I would want to know a little bit more about the roommate… [While evaluating a listing]” — P10",
+              ]}
+              isMobile={isMobile}
+            >
+              Participants noted that details on who the other roommates would be is often missing from both the listing and profiles pages.
+            </Evidence>
+          </div>
+        </Band>
+        <ReelBand title="Finally, we made these design changes..." reel={WELCOME_REEL} {...p} />
+      </div>
+    </main>
+  );
+}

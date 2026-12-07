@@ -437,11 +437,12 @@ function Cursor({ rect, phase }) {
   );
 }
 
-const btnStyle = (ink) => ({
+const btnStyle = (ink, fill) => ({
   appearance: "none",
-  border: `1.5px solid ${ink}`,
-  background: "transparent",
-  color: ink,
+  border: `1.5px solid ${fill || ink}`,
+  background: fill || "transparent",
+  color: fill ? C.navy : ink,
+  fontWeight: fill ? 500 : 400,
   borderRadius: 999,
   height: 36,
   minWidth: 36,
@@ -459,8 +460,9 @@ const btnStyle = (ink) => ({
 
 // `dark` (default) is for navy sections: navy stage, white frame and controls.
 export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark = true }) {
-  const ink = dark ? "#FFFFFF" : C.navy;
-  const btn = btnStyle(ink);
+  // On navy: lime controls with navy text. On light: navy outlines.
+  const ink = dark ? C.lime100 : C.navy;
+  const btn = btnStyle(ink, dark ? C.lime100 : null);
   const { beats } = reel;
   const reduced = usePrefersReducedMotion();
   const wrapRef = useRef(null);
@@ -630,7 +632,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
           aspectRatio: H ? undefined : String(ratio),
           overflow: "hidden",
           borderRadius: 12,
-          border: `1.5px solid ${ink}`,
+          border: `1.5px solid ${dark ? "#FFFFFF" : C.navy}`,
           background: dark ? C.navy : "#E9E6DE",
         }}
       >
@@ -707,7 +709,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
           Step {i + 1} of {beats.length}, {KIND[beat.kind].label}: {beat.text}
         </p>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, rowGap: 12, flex: "0 0 auto", flexWrap: "wrap", justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: 5 }}>
             {beats.map((b, n) => (
               <button
@@ -739,7 +741,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
               </button>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
             <button type="button" style={{ ...btn, opacity: i === 0 ? 0.35 : 1 }} onClick={() => { setPlaying(false); go(i - 1, true); }} disabled={i === 0} aria-label="Previous step" >
               ←
             </button>

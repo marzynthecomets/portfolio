@@ -61,15 +61,14 @@ function camera(frame, zones, W, H) {
   };
 }
 
-// Show the whole page first when the reel moves to a new area: at the start,
-// when it changes page type (results, card, listing), or when a new
-// before/after pair begins. A before cuts straight to its after.
+// Show the whole page first at the start of the reel and whenever it moves to
+// a different page (results, card, listing). Within a page it pans, and a
+// before cuts straight to its after.
 const pageType = (frame) => frame.replace(/^(before|after)/, "");
 function needsWide(beats, n) {
   if (n === 0) return true;
   const a = beats[n - 1], b = beats[n];
-  if (pageType(a.frame) !== pageType(b.frame)) return true;
-  return a.kind === "after" && b.kind === "before";
+  return pageType(a.frame) !== pageType(b.frame);
 }
 
 function readTime(text) {
@@ -258,11 +257,11 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
   );
 }
 
-const btn = {
+const btnStyle = (ink) => ({
   appearance: "none",
-  border: `1.5px solid ${C.navy}`,
+  border: `1.5px solid ${ink}`,
   background: "transparent",
-  color: C.navy,
+  color: ink,
   borderRadius: 999,
   height: 36,
   minWidth: 36,
@@ -276,9 +275,12 @@ const btn = {
   alignItems: "center",
   justifyContent: "center",
   gap: 6,
-};
+});
 
-export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
+// `dark` (default) is for navy sections: navy stage, white frame and controls.
+export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark = true }) {
+  const ink = dark ? "#FFFFFF" : C.navy;
+  const btn = btnStyle(ink);
   const { beats } = reel;
   const reduced = usePrefersReducedMotion();
   const wrapRef = useRef(null);
@@ -395,8 +397,8 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
           aspectRatio: H ? undefined : String(ratio),
           overflow: "hidden",
           borderRadius: 12,
-          border: `1.5px solid ${C.navy}`,
-          background: "#E9E6DE",
+          border: `1.5px solid ${ink}`,
+          background: dark ? C.navy : "#E9E6DE",
         }}
       >
         {W > 0 &&
@@ -466,8 +468,8 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
                     width: n === i ? 18 : 8,
                     height: 8,
                     borderRadius: 999,
-                    background: n <= i ? C.navy : "transparent",
-                    border: `1.5px solid ${C.navy}`,
+                    background: n <= i ? ink : "transparent",
+                    border: `1.5px solid ${ink}`,
                     transition: reduced ? "none" : "width 250ms ease",
                   }}
                 />

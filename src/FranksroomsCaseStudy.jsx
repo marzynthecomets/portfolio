@@ -188,11 +188,26 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
 // left. With reduced motion we show the finished frame (the "-static" file).
 //   base: path without ".svg", e.g. "/franksrooms/brief/brief"
 //   w, h: the drawing's size; it scales to fit the width, up to maxWidth
-function ReplayArt({ base, w, h, maxWidth = w }) {
+//   active, delay (optional): let a parent decide when to play instead of the
+//     drawing watching the scroll itself. Plays `delay` ms after active turns
+//     true; resets when it turns false. Used by the scenario cards so each
+//     drawing starts as its card slides in.
+function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0 }) {
   const ref = useRef(null);                       // the wrapper we watch
   const reduced = usePrefersReducedMotion();      // user's motion setting
   const [play, setPlay] = useState(0);            // 0 = not showing; 1, 2, 3… = which viewing this is
+  const plays = useRef(0);                        // total plays so far (outside-control mode)
+  const controlled = active !== undefined;        // is a parent driving this one?
+  // Outside-control mode: follow `active`.
   useEffect(() => {
+    if (!controlled || reduced) return undefined;
+    if (!active) { setPlay(0); return undefined; }           // parent says hidden: reset
+    const id = setTimeout(() => { plays.current += 1; setPlay(plays.current); }, delay);
+    return () => clearTimeout(id);                           // hidden again before it started: cancel
+  }, [controlled, active, delay, reduced]);
+  // Self-watching mode: play when 40% on screen, reset when fully off screen.
+  useEffect(() => {
+    if (controlled) return undefined;
     const el = ref.current;
     // No observer support: just play once right away.
     if (!el || reduced || typeof IntersectionObserver === "undefined") { setPlay(1); return undefined; }
@@ -207,7 +222,7 @@ function ReplayArt({ base, w, h, maxWidth = w }) {
     }, { threshold: [0, 0.4] });                  // get told at "just left" and "40% in"
     io.observe(el);
     return () => io.disconnect();
-  }, [reduced]);
+  }, [reduced, controlled]);
   // The ?play= number makes each viewing a brand-new image, so the browser
   // restarts the animation instead of reusing the one that already finished.
   const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}` : null;
@@ -416,17 +431,51 @@ const SCENARIOS = [
 ];
 const LINE = "rgba(153,122,89,0.29)";
 
+// True once an element is `showAt` (0–1) on screen; flips back to false only
+// after it has completely left, so entrance animations replay on return.
+// Always true with reduced motion, so nothing is ever hidden.
+function useInView(ref, showAt = 0.25) {
+  const reduced = usePrefersReducedMotion();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (reduced || !el || typeof IntersectionObserver === "undefined") { setShown(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio >= showAt) setShown(true);      // far enough in: show
+      else if (!e.isIntersecting) setShown(false);            // completely gone: reset
+    }, { threshold: [0, showAt] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, showAt, reduced]);
+  return reduced ? true : shown;
+}
+
+// Style for a card that fades + rises into place `step` beats after `shown`.
+// When hiding, there's no transition, so it resets instantly while off screen.
+const STEP = 380;                                 // ms between each card in the sequence
+const rise = (shown, step) => ({
+  opacity: shown ? 1 : 0,
+  transform: shown ? "none" : "translateY(18px)",
+  transition: shown ? `opacity 500ms ease ${step * STEP}ms, transform 600ms cubic-bezier(.2,.7,.3,1) ${step * STEP}ms` : "none",
+});
+
 function Tasks({ isMobile }) {
   // One animated drawing per scenario card (see scripts/franksrooms_scenarios.py).
   const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
-  const scen = (s, k) => (
-    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box" }}>
-      {SCEN_ART[k] ? <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" /> : <Placeholder h={117} style={{ borderRadius: 0 }} />}
+  // Order things arrive in: scenario 1 (beat 0), task 1 (beat 1), scenario 2 (beat 2), task 2 (beat 3)…
+  const scenStep = (k) => 2 * k;
+  const taskStep = (k) => 2 * k + 1;
+
+  // shown: is the card visible yet; step: which beat it arrives on.
+  // The drawing starts ~250ms after its card begins rising.
+  const scen = (s, k, shown, step) => (
+    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box", ...rise(shown, step) }}>
+      {SCEN_ART[k] ? <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={step * STEP + 250} /> : <Placeholder h={117} style={{ borderRadius: 0 }} />}
       <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
     </div>
   );
-  const task = (t, k) => (
-    <div style={{ background: MILK, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 11.2, boxSizing: "border-box" }}>
+  const task = (t, k, shown, step) => (
+    <div style={{ background: MILK, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 11.2, boxSizing: "border-box", ...rise(shown, step) }}>
       <p style={mono(13, { letterSpacing: "1.7px", lineHeight: "17px" })}>Task {k + 1}</p>
       <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{t}</p>
     </div>
@@ -437,34 +486,56 @@ function Tasks({ isMobile }) {
     </span>
   );
   if (isMobile) {
+    // Stacked: each scenario+task pair watches the scroll on its own, since
+    // later pairs are far below the first.
     return (
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 28 }}>
-        {SCENARIOS.map(([s, t], k) => (
-          <li key={k} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {scen(s, k)}
-            <div style={{ display: "flex", justifyContent: "center" }}>{badge(k)}</div>
-            {task(t, k)}
-          </li>
-        ))}
+        {SCENARIOS.map(([s, t], k) => <MobilePair key={k} k={k} s={s} t={t} scen={scen} task={task} badge={badge} />)}
       </ol>
     );
   }
+  return <DesktopTasks scen={scen} task={task} badge={badge} scenStep={scenStep} taskStep={taskStep} />;
+}
+
+// Desktop: the whole 3-column block runs as one sequence once it's in view.
+function DesktopTasks({ scen, task, badge, scenStep, taskStep }) {
+  const ref = useRef(null);
+  const shown = useInView(ref, 0.25);
   return (
-    <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
-      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k)}</li>)}
+    <ol ref={ref} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
+      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k, shown, scenStep(k))}</li>)}
       {/* Connector: a short stem from each scenario, a badge on a shared rail, a stem down to each task. */}
       <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: 71 }}>
-        <div style={{ position: "absolute", left: 127, right: 127, top: 34.4, height: 1.9, background: LINE }} />
+        {/* The rail draws itself left to right, reaching each badge as that badge's task arrives. */}
+        <div style={{
+          position: "absolute", left: 127, right: 127, top: 34.4, height: 1.9, background: LINE,
+          transformOrigin: "left", transform: shown ? "scaleX(1)" : "scaleX(0)",
+          transition: shown ? `transform ${(taskStep(2) - taskStep(0)) * STEP}ms linear ${taskStep(0) * STEP}ms` : "none",
+        }} />
         {[0, 1, 2].map((k) => (
-          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, bottom: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center" }}>
+          // Each stem + badge arrives with its task.
+          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, bottom: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center", opacity: shown ? 1 : 0, transition: shown ? `opacity 400ms ease ${taskStep(k) * STEP}ms` : "none" }}>
             <div style={{ width: 1.9, height: 26, background: LINE }} />
             {badge(k)}
             <div style={{ width: 1.9, height: 26, background: LINE }} />
           </div>
         ))}
       </li>
-      {SCENARIOS.map(([, t], k) => <li key={`t${k}`} style={{ gridRow: 3, gridColumn: k + 1, display: "flex", flexDirection: "column", alignSelf: "start" }}>{task(t, k)}</li>)}
+      {SCENARIOS.map(([, t], k) => <li key={`t${k}`} style={{ gridRow: 3, gridColumn: k + 1, display: "flex", flexDirection: "column", alignSelf: "start" }}>{task(t, k, shown, taskStep(k))}</li>)}
     </ol>
+  );
+}
+
+// Mobile: one scenario → badge → task, sequenced on its own beat (0, 1, 1).
+function MobilePair({ k, s, t, scen, task, badge }) {
+  const ref = useRef(null);
+  const shown = useInView(ref, 0.2);
+  return (
+    <li ref={ref} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {scen(s, k, shown, 0)}
+      <div style={{ display: "flex", justifyContent: "center", ...rise(shown, 1) }}>{badge(k)}</div>
+      {task(t, k, shown, 1)}
+    </li>
   );
 }
 

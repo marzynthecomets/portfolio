@@ -24,19 +24,26 @@ function unionOf(zones) {
   return [x1, y1, x2 - x1, y2 - y1];
 }
 
-// Scale and offset that frame the zones in a W×H stage.
+// Scale and offset that frame the zones in a W×H stage, leaving a band below
+// or to the right of them for the callout (whichever allows more zoom).
+const RESERVE = { w: 214 + 28, h: 100 + 28 };
+
 function camera(frame, zones, W, H) {
   const [x, y, w, h] = unionOf(zones);
   const fit = Math.min(W / frame.w, H / frame.h);
-  let s = Math.min(W / (w + PAD * 2), H / (h + PAD * 2));
-  s = Math.min(s, (W / 880) * MAX_ZOOM);
-  s = Math.max(s, fit);
-  const axis = (stage, size, c) => {
+  const cap = (W / 880) * MAX_ZOOM;
+  const scaleIn = (aw, ah) => Math.max(fit, Math.min(cap, aw / (w + PAD * 2), ah / (h + PAD * 2)));
+  const below = { s: scaleIn(W, H - RESERVE.h), aw: W, ah: H - RESERVE.h };
+  const right = { s: scaleIn(W - RESERVE.w, H), aw: W - RESERVE.w, ah: H };
+  const pick = right.s > below.s * 1.05 ? right : below;
+  const s = pick.s;
+  const axis = (stage, area, size, c) => {
     const span = size * s;
-    if (span <= stage) return (stage - span) / 2;
-    return Math.min(0, Math.max(stage - span, stage / 2 - c * s));
+    if (span <= area) return (area - span) / 2;
+    // Keep the frame filling the camera area; the reserved band may show background.
+    return Math.min(Math.max(0, stage - span), Math.max(area - span, area / 2 - c * s));
   };
-  return { s, tx: axis(W, frame.w, x + w / 2), ty: axis(H, frame.h, y + h / 2) };
+  return { s, tx: axis(W, pick.aw, frame.w, x + w / 2), ty: axis(H, pick.ah, frame.h, y + h / 2) };
 }
 
 function readTime(text) {
@@ -126,6 +133,92 @@ function Layer({ id, frame, active, cam, zones, kind, lit, reduced }) {
   );
 }
 
+// Screen-space box of the lit zones for a camera.
+function screenRect(zones, cam) {
+  const [x, y, w, h] = unionOf(zones);
+  return { l: x * cam.s + cam.tx, t: y * cam.s + cam.ty, r: (x + w) * cam.s + cam.tx, b: (y + h) * cam.s + cam.ty };
+}
+
+// Put the callout beside the highlight: below, above, right, then left; if
+// none fits, tuck it into the corner farthest from the highlight.
+function placeCallout(R, cw, ch, W, H) {
+  const g = 14, m = 10;
+  const clampX = (x) => Math.max(m, Math.min(W - cw - m, x));
+  const clampY = (y) => Math.max(m, Math.min(H - ch - m, y));
+  if (R.b + g + ch <= H - m) return { x: clampX(R.l), y: R.b + g };
+  if (R.t - g - ch >= m) return { x: clampX(R.l), y: R.t - g - ch };
+  if (R.r + g + cw <= W - m) return { x: R.r + g, y: clampY(R.t) };
+  if (R.l - g - cw >= m) return { x: R.l - g - cw, y: clampY(R.t) };
+  const cx = (R.l + R.r) / 2, cy = (R.t + R.b) / 2;
+  return { x: cx > W / 2 ? m : W - cw - m, y: cy > H / 2 ? m : H - ch - m };
+}
+
+function Callout({ kind, text, rect, W, H, show, reduced, isMobile }) {
+  const ref = useRef(null);
+  const [size, setSize] = useState([214, 94]);
+  const cw = isMobile ? Math.min(240, W - 20) : 214;
+  useLayoutEffect(() => {
+    if (ref.current) setSize([ref.current.offsetWidth, ref.current.offsetHeight]);
+  }, [text, cw]);
+  const pos = rect ? placeCallout(rect, size[0], size[1], W, H) : { x: 10, y: 10 };
+  const before = kind === "before";
+  return (
+    <div
+      ref={ref}
+      style={{
+        position: "absolute",
+        left: pos.x,
+        top: pos.y,
+        width: cw,
+        boxSizing: "border-box",
+        padding: "12px 13px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: 7,
+        background: "#F8FFB7",
+        border: `0.5px solid ${C.navy}`,
+        borderRadius: 9,
+        boxShadow: "0 6px 18px rgba(16, 9, 76, 0.22)",
+        opacity: show ? 1 : 0,
+        transform: show || reduced ? "none" : "translateY(6px)",
+        transition: reduced ? "none" : "opacity 350ms ease, transform 350ms ease",
+        pointerEvents: "none",
+        zIndex: 2,
+      }}
+    >
+      <span
+        style={{
+          padding: "3px 9px 2px",
+          borderRadius: 20,
+          border: `0.5px solid ${C.navy}`,
+          background: before ? C.navy : "#FFFFFF",
+          color: before ? "#FFFFFF" : C.navy,
+          fontFamily: F.mono,
+          fontSize: 10,
+          lineHeight: "14px",
+          letterSpacing: "0.4px",
+          textTransform: "uppercase",
+        }}
+      >
+        {KIND[kind].label}
+      </span>
+      <span
+        style={{
+          fontFamily: F.sans,
+          fontVariationSettings: "'opsz' 30",
+          fontSize: isMobile ? 14 : 12,
+          lineHeight: isMobile ? "17px" : "14px",
+          letterSpacing: "0.4px",
+          color: C.navy,
+        }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
 const btn = {
   appearance: "none",
   border: `1.5px solid ${C.navy}`,
@@ -202,7 +295,6 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
   }, [beats, frames, i, W, H, beat]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
-  const kind = KIND[beat.kind];
 
   const go = (n) => {
     setI(Math.max(0, Math.min(beats.length - 1, n)));
@@ -249,6 +341,19 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
               reduced={reduced}
             />
           ))}
+        {W > 0 && cams[beat.frame] && (
+          <Callout
+            key={i}
+            kind={beat.kind}
+            text={beat.text}
+            rect={screenRect(beat.zones, cams[beat.frame])}
+            W={W}
+            H={H}
+            show={lit}
+            reduced={reduced}
+            isMobile={isMobile}
+          />
+        )}
       </div>
 
       <figcaption
@@ -257,44 +362,11 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect }) {
           flexDirection: "column",
           alignItems: "stretch",
           gap: 12,
-          marginTop: 14,
+          marginTop: 12,
         }}
       >
-        <p
-          aria-live="polite"
-          style={{
-            margin: 0,
-            flex: "1 1 auto",
-            minHeight: isMobile ? 72 : 50,
-            fontFamily: F.sans,
-            fontSize: isMobile ? 16 : 17,
-            lineHeight: 1.4,
-            color: C.navy,
-            textAlign: "left",
-          }}
-        >
-          <span
-            style={{
-              display: "inline-block",
-              marginRight: 10,
-              padding: "2px 9px",
-              borderRadius: 999,
-              background: kind.chipBg,
-              color: kind.chipFg,
-              border: `1.5px solid ${C.navy}`,
-              fontFamily: F.mono,
-              fontSize: 12,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              verticalAlign: "2px",
-            }}
-          >
-            {kind.label}
-          </span>
-          <span className="sr-only" style={srOnly}>
-            Step {i + 1} of {beats.length}.{" "}
-          </span>
-          {beat.text}
+        <p aria-live="polite" style={srOnly}>
+          Step {i + 1} of {beats.length}, {KIND[beat.kind].label}: {beat.text}
         </p>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto", justifyContent: "space-between" }}>

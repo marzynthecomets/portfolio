@@ -58,6 +58,7 @@ export const SEARCH_REEL = {
     {
       frame: "beforeResults",
       kind: "before",
+      wide: true,
       zones: [[790, 124, 56, 15]],
       text: "The result count was a tiny gray label that didn’t say whether listings matched your criteria.",
     },
@@ -68,6 +69,12 @@ export const SEARCH_REEL = {
       text: "Exact matches come first, so you know these listings fit everything you asked for.",
     },
     {
+      frame: "afterResults",
+      kind: "after",
+      zones: [[39, 604, 447, 22]],
+      text: "Near-misses are grouped and labeled below instead of mixed in.",
+    },
+    {
       frame: "beforeResults",
       kind: "before",
       zones: [[37, 220, 807, 286]],
@@ -76,14 +83,8 @@ export const SEARCH_REEL = {
     {
       frame: "afterResults",
       kind: "after",
-      zones: [[53, 546, 232, 25]],
+      zones: [[326, 546, 135, 25]],
       text: "A quick-scan tag shows which of your criteria each listing meets, using icons instead of more text.",
-    },
-    {
-      frame: "afterResults",
-      kind: "after",
-      zones: [[39, 604, 447, 22]],
-      text: "Near-misses are grouped and labeled below instead of mixed in.",
     },
   ],
 };
@@ -126,12 +127,14 @@ export const LOCATION_REEL = {
     {
       frame: "beforeListing",
       kind: "before",
+      inside: true,
       zones: [[240, 858, 343, 304]],
       text: "On the listing, location was a borough and two cross streets, with no transit information.",
     },
     {
       frame: "afterListing",
       kind: "after",
+      inside: true,
       zones: [[341, 697, 393, 263]],
       text: "The neighborhood is the heading, with nearby subway lines right above the map.",
     },

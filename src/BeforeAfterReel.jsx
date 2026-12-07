@@ -14,7 +14,8 @@ const MOVE_MS = 1000;
 const WIDE_MS = 1300; // hold on the whole page before pushing in
 const WIPE_MS = 700; // lime wipe from a before to its after
 const RING = 6; // highlight ring offset around a zone, in frame px
-const CALLOUT_W = 240;
+const CALLOUT_W = 290;
+const CALLOUT_H = 150; // typical callout height at 17px text, used for planning
 
 const KIND = {
   before: { label: "Before", ring: "#FFFFFF", chipBg: C.navy, chipFg: "#FFFFFF" },
@@ -29,29 +30,67 @@ function unionOf(zones) {
   return [x1, y1, x2 - x1, y2 - y1];
 }
 
-// Scale and offset that frame the zones in a W×H stage, leaving a band below
-// or to the right of them for the callout (whichever allows more zoom).
-const RESERVE = { w: CALLOUT_W + 28, h: 128 + 24 };
+// Which side of the highlight the callout can sit on, flush with it and
+// inside the stage; null if none.
+function calloutSide(R, W, H, prefer) {
+  const g = 12, m = 10;
+  const fits = {
+    below: R.b + g + CALLOUT_H <= H - m,
+    right: R.r + g + CALLOUT_W <= W - m,
+    above: R.t - g - CALLOUT_H >= m,
+    left: R.l - g - CALLOUT_W >= m,
+  };
+  const order = prefer === "right" ? ["right", "below", "above", "left"] : ["below", "right", "above", "left"];
+  return order.find((k) => fits[k]) || null;
+}
 
-// Establishing shot. Full pages fill the stage's width, centered vertically
-// on the zone the camera is about to push into; small frames (a single card)
-// are shown whole.
-function wideCamera(frame, W, H, zones) {
+// Establishing shots.
+// "top": full pages fill the stage width from the top of the page (a new page).
+// "zones": zoom out just enough to show all the given zones (a far swap).
+// Small frames (a single card) are shown whole either way.
+function wideCamera(frame, W, H, zones, mode = "top") {
   const contain = Math.min(W / frame.w, H / frame.h);
-  const s = frame.w >= 800 ? W / frame.w : contain * 0.92;
-  const span = frame.h * s;
-  let ty = (H - span) / 2;
-  if (span > H && zones) {
-    const [, y, , h] = unionOf(zones);
-    ty = Math.min(0, Math.max(H - span, H / 2 - (y + h / 2) * s));
+  if (frame.w < 800) {
+    const s = contain * 0.92;
+    return { s, tx: (W - frame.w * s) / 2, ty: (H - frame.h * s) / 2, side: "below" };
   }
+  if (mode === "top" || !zones) return { s: W / frame.w, tx: 0, ty: 0, side: "below" };
+  const [, y, , h] = unionOf(zones);
+  const s = Math.min(W / frame.w, H / (h + PAD * 4));
+  const span = frame.h * s;
+  const ty = span <= H ? (H - span) / 2 : Math.min(0, Math.max(H - span, H / 2 - (y + h / 2) * s));
   return { s, tx: (W - frame.w * s) / 2, ty, side: "below" };
 }
 
-function camera(frame, zones, W, H) {
+// Frame the zones. First choice: the highlight centered, the page filling the
+// stage (no background showing), zooming out a little if needed so the
+// callout fits beside it. With `inside`, the callout sits inside the
+// highlight instead (over a map, say). Last resort: shift the page to open a
+// band for the callout, which may show background.
+function camera(frame, zones, W, H, opts = {}) {
   const [x, y, w, h] = unionOf(zones);
   const fit = Math.min(W / frame.w, H / frame.h);
   const cap = (W / 880) * MAX_ZOOM;
+  const sMax = Math.max(fit, Math.min(cap, W / (w + PAD * 2), H / (h + PAD * 2)));
+  const centered = (s) => {
+    const axis = (stage, size, c) => {
+      const span = size * s;
+      if (span <= stage) return (stage - span) / 2;
+      return Math.min(0, Math.max(stage - span, stage / 2 - c * s));
+    };
+    return { s, tx: axis(W, frame.w, x + w / 2), ty: axis(H, frame.h, y + h / 2) };
+  };
+  if (opts.inside) return { ...centered(sMax), side: "inside" };
+  // Never zoom out past the page's width, which would show background.
+  const floor = frame.w >= 800 ? W / frame.w : fit;
+  for (let k = 0; k <= 5; k++) { // zoom out at most 25% to make room
+    const s = Math.max(floor, sMax * (1 - k * 0.05));
+    const c = centered(s);
+    const side = calloutSide(screenRect(zones, c), W, H);
+    if (side) return { ...c, side };
+    if (s === floor) break;
+  }
+  const RESERVE = { w: CALLOUT_W + 28, h: CALLOUT_H + 24 };
   const scaleIn = (aw, ah) => Math.max(fit, Math.min(cap, aw / (w + PAD * 2), ah / (h + PAD * 2)));
   const below = { s: scaleIn(W, H - RESERVE.h), aw: W, ah: H - RESERVE.h };
   const right = { s: scaleIn(W - RESERVE.w, H), aw: W - RESERVE.w, ah: H };
@@ -60,7 +99,6 @@ function camera(frame, zones, W, H) {
   const axis = (stage, area, size, c) => {
     const span = size * s;
     if (span <= area) return (area - span) / 2;
-    // Keep the frame filling the camera area; the reserved band may show background.
     return Math.min(Math.max(0, stage - span), Math.max(area - span, area / 2 - c * s));
   };
   return {
@@ -71,18 +109,15 @@ function camera(frame, zones, W, H) {
   };
 }
 
-// Show the whole page first at the start of the reel and whenever it moves to
-// a different page (results, card, listing). Within a page it pans, and a
-// before cuts straight to its after.
+// Show the whole page first at the start of the reel, whenever it moves to a
+// different page (results, card, listing), or when a step asks for it.
 const pageType = (frame) => frame.replace(/^(before|after)/, "");
 function needsWide(beats, n) {
-  if (n === 0) return true;
-  const a = beats[n - 1], b = beats[n];
-  return pageType(a.frame) !== pageType(b.frame);
+  if (n === 0 || beats[n].wide) return true;
+  return pageType(beats[n - 1].frame) !== pageType(beats[n].frame);
 }
 
-// A before followed by its after on the same kind of page: swap with a wipe
-// instead of moving the camera.
+// A before followed by its after on the same kind of page: swap with a wipe.
 function isSwap(beats, n) {
   if (n === 0) return false;
   const a = beats[n - 1], b = beats[n];
@@ -91,33 +126,38 @@ function isSwap(beats, n) {
 
 // Plan every beat's camera up front so moves only happen when they mean
 // something:
-// - a before and its after that sit in roughly the same place share one
-//   framing (covering both), so the wipe swaps the page and nothing moves;
+// - a before and its after in roughly the same place share one framing, so
+//   the wipe swaps the page and nothing moves;
+// - if the after is somewhere the before's framing can't see ("far"), the
+//   camera pulls back to show both, wipes there, then pushes in on the change;
 // - a step to another area of the same page holds the camera if the new
 //   highlight (plus room for its callout) is already comfortably in view.
 function planCameras(beats, frames, W, H) {
-  const own = beats.map((b) => camera(frames[b.frame], b.zones, W, H));
+  const own = beats.map((b) => camera(frames[b.frame], b.zones, W, H, { inside: b.inside }));
   const cams = own.slice();
+  const far = beats.map(() => false);
   for (let n = 1; n < beats.length; n++) {
     if (!isSwap(beats, n)) continue;
     const a = beats[n - 1], b = beats[n];
-    const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H);
-    if (shared.s >= 0.75 * Math.min(own[n - 1].s, own[n].s)) cams[n - 1] = cams[n] = shared;
+    const shared = camera(frames[a.frame], [...a.zones, ...b.zones], W, H, { inside: a.inside && b.inside });
+    if (shared.s >= 0.75 * Math.max(own[n - 1].s, own[n].s)) {
+      cams[n - 1] = cams[n] = shared;
+      continue;
+    }
+    const R = screenRect(b.zones, cams[n - 1]);
+    far[n] = !(R.l >= 0 && R.t >= 0 && R.r <= W && R.b <= H);
   }
   for (let n = 1; n < beats.length; n++) {
     const a = beats[n - 1], b = beats[n];
-    if (a.frame !== b.frame || isSwap(beats, n)) continue;
+    if (a.frame !== b.frame || isSwap(beats, n) || b.wide) continue;
     const c = cams[n - 1];
     const R = screenRect(b.zones, c);
     const m = 16;
     const inView = R.l >= m && R.t >= m && R.r <= W - m && R.b <= H - m;
-    const roomBelow = R.b + 12 + 110 <= H - m;
-    const roomRight = R.r + 12 + CALLOUT_W <= W - m;
-    if (inView && (roomBelow || roomRight) && c.s >= 0.55 * own[n].s) {
-      cams[n] = { ...c, side: roomBelow ? "below" : "right" };
-    }
+    const side = calloutSide(R, W, H);
+    if (inView && side && c.s >= 0.55 * own[n].s) cams[n] = { ...c, side };
   }
-  return cams;
+  return { cams, far };
 }
 
 function readTime(text) {
@@ -229,6 +269,7 @@ function screenRect(zones, cam) {
 // room for first, then the others.
 function placeCallout(R, cw, ch, W, H, side) {
   const g = 12, m = 10;
+  if (side === "inside") return { x: Math.max(m, R.r - cw - 16), y: Math.max(m, R.b - ch - 16) };
   const fitsX = (x) => x >= m && x + cw <= W - m;
   const fitsY = (y) => y >= m && y + ch <= H - m;
   const clampX = (x) => Math.max(m, Math.min(W - cw - m, x));
@@ -239,7 +280,7 @@ function placeCallout(R, cw, ch, W, H, side) {
     above: { x: R.l, y: R.t - g - ch, ok: fitsY(R.t - g - ch) },
     left: { x: R.l - g - cw, y: R.t, ok: fitsX(R.l - g - cw) },
   };
-  const order = side === "right" ? ["right", "below", "left", "above"] : ["below", "right", "above", "left"];
+  const order = side === "right" ? ["right", "below", "left", "above"] : side === "above" ? ["above", "below", "right", "left"] : ["below", "right", "above", "left"];
   for (const k of order) {
     const o = options[k];
     if (o.ok) {
@@ -252,7 +293,7 @@ function placeCallout(R, cw, ch, W, H, side) {
 
 function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
   const ref = useRef(null);
-  const [size, setSize] = useState([CALLOUT_W, 110]);
+  const [size, setSize] = useState([CALLOUT_W, CALLOUT_H]);
   const cw = Math.min(CALLOUT_W, W - 20);
   useLayoutEffect(() => {
     if (ref.current) setSize([ref.current.offsetWidth, ref.current.offsetHeight]);
@@ -268,7 +309,7 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
         top: pos.y,
         width: cw,
         boxSizing: "border-box",
-        padding: "12px 13px",
+        padding: "14px 16px",
         display: "flex",
         flexDirection: "column",
         alignItems: "flex-start",
@@ -292,9 +333,9 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
           background: before ? C.navy : "#FFFFFF",
           color: before ? "#FFFFFF" : C.navy,
           fontFamily: F.mono,
-          fontSize: 10,
-          lineHeight: "14px",
-          letterSpacing: "0.4px",
+          fontSize: 13,
+          lineHeight: "17px",
+          letterSpacing: "0.5px",
           textTransform: "uppercase",
         }}
       >
@@ -304,9 +345,9 @@ function Callout({ kind, text, rect, side, W, H, show, reduced, isMobile }) {
         style={{
           fontFamily: F.sans,
           fontVariationSettings: "'opsz' 30",
-          fontSize: 14,
-          lineHeight: "18px",
-          letterSpacing: "0.2px",
+          fontSize: 17,
+          lineHeight: "22px",
+          letterSpacing: "0.1px",
           color: C.navy,
         }}
       >
@@ -357,14 +398,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const started = useRef(false);
   const beat = beats[i];
   const atEnd = i === beats.length - 1;
-  const plan = useMemo(() => (W ? planCameras(beats, frames, W, H) : null), [beats, frames, W, H]);
+  const planned = useMemo(() => (W ? planCameras(beats, frames, W, H) : null), [beats, frames, W, H]);
+  const plan = planned ? planned.cams : null;
   const newPage = needsWide(beats, i);
   const swap = isSwap(beats, i);
+  const far = !!(planned && planned.far[i]);
   // Until this beat's effect runs, derive its opening phase so the previous
   // beat's "lit" state never flashes on the new one.
-  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? "wipe0" : "push";
+  const phase = phaseOf.i === i ? phaseOf.phase : reduced ? "lit" : newPage ? "wide" : swap ? (far ? "pull" : "wipe0") : "push";
   const lit = phase === "lit";
   const wiping = phase === "wipe0" || phase === "wipe";
+  const swapping = swap && (wiping || phase === "pull");
 
   // Start once, the first time the reel is mostly on screen.
   useEffect(() => {
@@ -393,14 +437,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
       setPhase("wide");
       if (kick > 0) timers.push(setTimeout(push, WIDE_MS));
     } else if (swap) {
-      // Wipe to the after at the before's framing, then move to the change.
-      setPhase("wipe0");
-      timers.push(setTimeout(() => setPhase("wipe"), 40)); // let the closed clip paint once
+      // Near: wipe at the before's framing, then move to the change if needed.
+      // Far: pull back to show both spots, wipe there, then push in.
+      const pull = far ? MOVE_MS : 0;
+      setPhase(far ? "pull" : "wipe0");
+      if (far) timers.push(setTimeout(() => setPhase("wipe0"), pull));
+      timers.push(setTimeout(() => setPhase("wipe"), pull + 40)); // let the closed clip paint once
       const samePlace = plan && plan[i] === plan[i - 1];
-      timers.push(setTimeout(samePlace ? () => setPhase("lit") : push, 40 + WIPE_MS + (samePlace ? 150 : 250)));
+      timers.push(setTimeout(samePlace ? () => setPhase("lit") : push, pull + 40 + WIPE_MS + (samePlace ? 150 : 300)));
     } else push();
     return () => timers.forEach(clearTimeout);
-  }, [i, reduced, kick, newPage, swap, plan]);
+  }, [i, reduced, kick, newPage, swap, far, plan]);
 
   useEffect(() => {
     if (!playing || !lit) return;
@@ -418,26 +465,25 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
   const cams = useMemo(() => {
     if (!W) return {};
     const out = {};
-    for (const key of new Set(beats.map((b) => b.frame))) {
-      const upcoming = beats.slice(i).find((b) => b.frame === key) || beats.find((b) => b.frame === key);
-      out[key] = wideCamera(frames[key], W, H, upcoming.zones);
-    }
-    // The outgoing frame holds still while it fades out. Once it's hidden
-    // (by the time this beat is lit), park the next frame where it will open,
-    // so the following cut or wipe lands without any camera move.
+    for (const key of new Set(beats.map((b) => b.frame))) out[key] = wideCamera(frames[key], W, H);
     const prev = beats[i - 1];
-    if (prev && prev.frame !== beat.frame) out[prev.frame] = plan[i - 1];
     const next = beats[i + 1];
+    // Wide view used by a far swap: shows the before's spot and the after's.
+    const farWide = (n) => wideCamera(frames[beats[n - 1].frame], W, H, [...beats[n - 1].zones, ...beats[n].zones], "zones");
+    // The outgoing frame holds still while it fades out.
+    if (prev && prev.frame !== beat.frame) out[prev.frame] = plan[i - 1];
+    // Once it's hidden, park the next frame where it will open.
     const prevStillFading = prev && next && prev.frame === next.frame && phase !== "lit";
     if (next && next.frame !== beat.frame && !needsWide(beats, i + 1) && !prevStillFading) {
-      // A coming wipe starts on this beat's framing; a plain cut on its own.
-      out[next.frame] = isSwap(beats, i + 1) ? zoomCam : plan[i + 1];
+      out[next.frame] = !isSwap(beats, i + 1) ? plan[i + 1] : planned.far[i + 1] ? farWide(i + 1) : zoomCam;
     }
-    // A wipe opens on the before's exact framing; the camera moves after.
-    const beforeCam = swap ? plan[i - 1] : null;
-    out[beat.frame] = reduced ? zoomCam : phase === "wide" ? out[beat.frame] : wiping ? beforeCam : zoomCam;
+    if (reduced) out[beat.frame] = zoomCam;
+    else if (phase === "wide") out[beat.frame] = wideCamera(frames[beat.frame], W, H);
+    else if (swapping && far) out[prev.frame] = out[beat.frame] = farWide(i);
+    else if (swapping) out[beat.frame] = plan[i - 1];
+    else out[beat.frame] = zoomCam;
     return out;
-  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swap, wiping, plan]);
+  }, [beats, frames, i, W, H, beat, phase, reduced, zoomCam, swapping, far, plan, planned]);
 
   const used = [...new Set(beats.map((b) => b.frame))];
 
@@ -483,7 +529,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
         {W > 0 &&
           used.map((key) => {
             const active = key === beat.frame;
-            const outgoing = swap && wiping && beats[i - 1].frame === key;
+            const outgoing = swapping && beats[i - 1].frame === key;
             const own = active ? beat : outgoing ? beats[i - 1] : beats.find((b) => b.frame === key);
             return (
               <Layer
@@ -494,12 +540,12 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
                 cam={cams[key]}
                 zones={own.zones}
                 kind={own.kind}
-                dimmed={(active && lit) || outgoing}
+                dimmed={(active && lit) || (outgoing && !far)}
                 reduced={reduced}
                 z={active ? 2 : outgoing ? 1 : 0}
-                clip={active && swap && !reduced ? (phase === "wipe0" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}
+                clip={active && swap && !reduced ? (phase === "wipe0" || phase === "pull" ? "inset(0 100% 0 0)" : "inset(0 0 0 0)") : "none"}
                 clipMs={active && phase === "wipe" ? WIPE_MS : 0}
-                instant={swap && !wiping && beats[i - 1].frame === key}
+                instant={swap && !swapping && beats[i - 1].frame === key}
               />
             );
           })}

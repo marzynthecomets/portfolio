@@ -464,13 +464,17 @@ const rise = (shown, step) => ({
 function Tasks({ isMobile }) {
   // One animated drawing per scenario card (see scripts/franksrooms_scenarios.py).
   const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
+  const SCEN_TITLES = ["The search", "The neighborhood", "The fit"];   // card headers (shown uppercase)
 
   // shown: is the card visible yet; step: which beat it arrives on (card k on beat k).
   // The drawing starts ~250ms after its card begins rising.
   const scen = (s, k, shown, step) => (
     <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box", height: "100%", ...rise(shown, step) }}>
       <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={step * STEP + 250} />
-      <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <h3 style={mono(16, { letterSpacing: "2px", lineHeight: 1.2, textTransform: "uppercase", fontWeight: 500 })}>{SCEN_TITLES[k]}</h3>
+        <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
+      </div>
     </div>
   );
   const badge = (k) => (

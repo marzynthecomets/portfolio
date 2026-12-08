@@ -67,7 +67,7 @@ def what(a):
     listing, profile = "".join(p[1:7]), "".join(p[7:16])
     o.append(a.slide(-30, 0, 0.15, a.fade(0.15, listing, 0.4) if a.anim else listing, 0.5))
     o.append(a.slide(30, 0, 0.4, a.fade(0.4, profile, 0.4) if a.anim else profile, 0.5))
-    o.append(a.pop(176, 77, 0.9, p[16]))                         # "&"
+    # (the "&" between the cards, p[16], is left out on purpose)
     lens = "".join(p[17:19])
     if a.anim:                                                   # lens appears over the listing, then glides to the lister
         o.append(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="1.2s" dur="0.3s" fill="freeze"/>'

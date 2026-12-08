@@ -967,8 +967,8 @@ export default function FranksroomsCaseStudy() {
               ))}
             </div>
             <div style={{ background: LIME50, borderRadius: 12, padding: isMobile ? "24px 20px" : "33px 32px", display: "flex", flexDirection: "column", gap: 20, marginTop: 20 }}>
-              <h3 style={eyebrow()}>The project</h3>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, auto)", justifyContent: "space-around", gap: isMobile ? 20 : 0 }}>
+              <h3 style={{ ...eyebrow(), textAlign: "center" }}>The project</h3>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, auto)", justifyContent: "space-around", gap: isMobile ? 20 : 0, textAlign: "center" }}>
                 {[
                   ["15", "week sprint"],
                   ["10", "testers & interviews"],
@@ -976,16 +976,16 @@ export default function FranksroomsCaseStudy() {
                 ].map(([n, t], k) => (
                   <li key={n} style={{ display: "flex", gap: isMobile ? 0 : 34, alignItems: "stretch" }}>
                     {!isMobile && k > 0 && <span aria-hidden="true" style={{ width: 1, background: NAVY, opacity: 0.6, flex: "none" }} />}
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: isMobile ? "auto" : 150 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: isMobile ? "auto" : 180, alignItems: "center" }}>
                       <p style={mono(32, { fontWeight: 500, textTransform: "none" })}>{n}</p>
-                      <p style={sans(16, { fontWeight: 600, lineHeight: 1.3 })}>{t}</p>
+                      <p style={mono(14, { letterSpacing: "1.6px", lineHeight: 1.35 })}>{t}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
-              <h3 style={eyebrow()}>What we delivered</h3>
+              <h3 style={{ ...eyebrow(), textAlign: "center" }}>What we delivered</h3>
               {/* Three cards, each with a looping icon (scripts/franksrooms_tldr.py) */}
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 20 }}>
                 {[

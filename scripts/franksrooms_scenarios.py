@@ -65,7 +65,7 @@ def scenario1(anim):
                 if anim:
                     # starts sand, flips to lime one after another
                     o.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" fill="{SANDY}">'
-                             f'<set attributeName="fill" to="{LIME}" begin="{0.35 + i*0.07:.2f}s" fill="freeze"/></rect>')
+                             f'<animate attributeName="fill" from="{SANDY}" to="{LIME}" begin="{0.35 + i*0.07:.2f}s" dur="0.3s" fill="freeze"/></rect>')
                 else:
                     o.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" fill="{LIME}"/>')
             else:
@@ -169,10 +169,9 @@ def scenario3(anim):
     for r, wy in enumerate((y + 12, y + 38)):
         for c, wx in enumerate((x + 14, x + 48)):
             if (r, c) == lit and anim:
-                # Starts dark, flickers on/off/on, then stays lime.
+                                # Starts dark, then eases to lime like a lamp warming up.
                 o.append(f'<rect x="{wx}" y="{wy}" width="22" height="18" rx="1.5" {line(1.6, fill=NAVY)}>'
-                         f'<animate attributeName="fill" values="{NAVY};{LIME};{NAVY};{LIME}" keyTimes="0;0.25;0.45;1" '
-                         f'calcMode="discrete" begin="0.5s" dur="0.45s" fill="freeze"/></rect>')
+                         f'<animate attributeName="fill" from="{NAVY}" to="{LIME}" begin="0.45s" dur="0.7s" fill="freeze" {EASE}/></rect>')
             else:
                 o.append(f'<rect x="{wx}" y="{wy}" width="22" height="18" rx="1.5" {line(1.6, fill=LIME if (r, c) == lit else NAVY)}/>')
             o.append(f'<line x1="{wx}" y1="{wy+21}" x2="{wx+22}" y2="{wy+21}" {line(2.2)}/>')    # sill

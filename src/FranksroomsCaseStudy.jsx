@@ -235,10 +235,29 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version, loop 
   // The ?play= number makes each viewing a brand-new image, so the browser
   // restarts the animation instead of reusing the one that already finished.
   const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}${version != null ? `&v=${version}` : ""}` : null;
+  // Crossfade between plays: the new copy fades in once it has loaded while the
+  // previous one (usually its finished frame) fades out underneath, instead of
+  // cutting straight from "done" to "blank start".
+  const [prev, setPrev] = useState(null);         // the copy we're fading away from
+  const [ready, setReady] = useState(null);       // the src that has finished loading
+  const last = useRef(null);
+  useEffect(() => {
+    if (src === last.current) return undefined;
+    setPrev(last.current);                         // keep the old one on screen for the fade
+    last.current = src;
+    const id = setTimeout(() => setPrev(null), 900);   // drop it once the fade is surely done
+    const safety = setTimeout(() => setReady(src), 600); // in case a cached image never fires onLoad
+    return () => { clearTimeout(id); clearTimeout(safety); };
+  }, [src]);
+  const fade = "opacity 450ms ease";
+  const layer = { gridArea: "1 / 1", width: "100%", height: "auto", display: "block" };
   return (
     // aspectRatio holds the space open while there's no image, so nothing jumps.
-    <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto" }}>
-      {src && <img key={src} src={src} alt="" width={w} height={h} style={{ width: "100%", height: "auto", display: "block" }} />}
+    // Both copies sit in the same grid cell, one over the other.
+    <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto", display: "grid" }}>
+      {prev && <img key={prev} src={prev} alt="" width={w} height={h} style={{ ...layer, opacity: ready === src ? 0 : 1, transition: fade }} />}
+      {src && <img key={src} src={src} alt="" width={w} height={h} onLoad={() => setReady(src)}
+        style={{ ...layer, opacity: ready === src || reduced ? 1 : 0, transition: fade }} />}
     </div>
   );
 }

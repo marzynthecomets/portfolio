@@ -30,11 +30,12 @@ function useWide() {
   return w;
 }
 
-function Band({ id, bg, children, wide, isMobile, pad = [64, 80], gap = 40, style }) {
+function Band({ id, bg, children, wide, isMobile, pad = [64, 80], gap = 40, style, design }) {
   return (
     <section
       id={id}
       data-dark={bg === NAVY ? "" : undefined}
+      data-design={design ? "" : undefined}
       style={{ background: bg, scrollMarginTop: 0, ...style }}
     >
       <div
@@ -346,15 +347,22 @@ function Media({ src, video, alt, w, h, inset, isMobile }) {
 // The research behind it (issue, stats, evidence) stays folded away under an
 // "Expand to see research" button, with a "Close research" button inside it.
 //   dark: navy band (true) or lime-50 band (false); researchBg: research band color
-function DesignSection({ n, id, dark, researchBg, title, intro, reel, children, isMobile, wide }) {
+function DesignSection({ n, id, researchBg, title, intro, issue, reel, children, isMobile, wide }) {
   const [open, setOpen] = useState(false);
   const reduced = usePrefersReducedMotion();
   const openBtn = useRef(null);                    // the "Expand" button (focus returns here on close)
-  const research = useRef(null);                   // top of the research block
+  const research = useRef(null);                   // the research block
+  const [inResearch, setInResearch] = useState(false);  // is the reader in the middle of it?
   const panelId = `research-${n}`;
-  const ink = dark ? LIME : NAVY;                  // headings
-  const body = dark ? "#FFFFFF" : NAVY;            // paragraph text
   const behavior = reduced ? "auto" : "smooth";
+  // Show the floating close button only while the research fills the middle of the screen.
+  useEffect(() => {
+    const el = research.current;
+    if (!open || !el || typeof IntersectionObserver === "undefined") { setInResearch(false); return undefined; }
+    const io = new IntersectionObserver(([e]) => setInResearch(e.isIntersecting), { rootMargin: "-45% 0px -45% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [open]);
   const show = () => {
     setOpen(true);
     // after it renders, glide down to the start of the research
@@ -365,7 +373,6 @@ function DesignSection({ n, id, dark, researchBg, title, intro, reel, children, 
     // bring the reader back to where they opened it, and put focus there
     requestAnimationFrame(() => { openBtn.current?.scrollIntoView({ behavior, block: "center" }); openBtn.current?.focus({ preventScroll: true }); });
   };
-  // Pill button shared by open/close. tone: colors for the band it sits on.
   const pill = (onDark) => ({
     all: "unset", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
     padding: "13px 22px", borderRadius: 999, boxSizing: "border-box",
@@ -379,11 +386,11 @@ function DesignSection({ n, id, dark, researchBg, title, intro, reel, children, 
   );
   return (
     <>
-      <Band id={id} bg={dark ? NAVY : LIME50} isMobile={isMobile} wide={wide} gap={40}>
-        <FindingIntro n={n} title={title} isMobile={isMobile} ink={ink} body={body}>{intro}</FindingIntro>
-        <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark={dark} />
+      <Band id={id} bg={NAVY} design isMobile={isMobile} wide={wide} gap={40}>
+        <FindingIntro title={title} issue={issue} isMobile={isMobile}>{intro}</FindingIntro>
+        <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark />
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <button ref={openBtn} type="button" aria-expanded={open} aria-controls={panelId} onClick={open ? hide : show} style={pill(dark)}>
+          <button ref={openBtn} type="button" aria-expanded={open} aria-controls={panelId} onClick={open ? hide : show} style={pill(true)}>
             {open ? "Hide research" : "Expand to see research"} {chev(open)}
           </button>
         </div>
@@ -391,31 +398,41 @@ function DesignSection({ n, id, dark, researchBg, title, intro, reel, children, 
       {open && (
         <Band bg={researchBg} isMobile={isMobile} wide={wide} gap={30}>
           <div ref={research} id={panelId} style={{ display: "flex", flexDirection: "column", gap: 30, scrollMarginTop: 24 }}>
-            {/* close at the top too, so nobody has to scroll to the end to get out */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
-              <p style={mono(isMobile ? 16 : 18, { letterSpacing: "1.8px", fontWeight: 500 })}>The research behind finding {n}</p>
-              <button type="button" onClick={hide} aria-controls={panelId} style={{ ...pill(false), padding: "9px 16px", fontSize: 12 }}>Close {chev(true)}</button>
-            </div>
+            <p style={mono(isMobile ? 16 : 18, { letterSpacing: "1.8px", fontWeight: 500 })}>The research behind this fix</p>
             {children}
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <button type="button" onClick={hide} aria-controls={panelId} style={pill(false)}>Close research {chev(true)}</button>
-            </div>
           </div>
+          {/* Floating close: pinned to the right edge (bottom centre on phones) while
+              you're reading this research; fades away once you're out of it. */}
+          {/* Short label so it fits in the right-hand margin beside the cards. */}
+          <button type="button" onClick={hide} aria-controls={panelId} aria-label="Close research" tabIndex={inResearch ? 0 : -1} aria-hidden={!inResearch}
+            style={{ ...pill(false), padding: "12px 16px", position: "fixed", zIndex: 20, boxShadow: "0 6px 20px rgba(16,9,76,.25)",
+                     ...(isMobile ? { bottom: 16, left: "50%", transform: `translateX(-50%) translateY(${inResearch ? 0 : 12}px)` }
+                                  : { right: 24, top: "50%", transform: `translateY(-50%) translateX(${inResearch ? 0 : 12}px)` }),
+                     opacity: inResearch ? 1 : 0, pointerEvents: inResearch ? "auto" : "none",
+                     transition: reduced ? "none" : "opacity 250ms ease, transform 250ms ease" }}>
+            Close {chev(true)}
+          </button>
         </Band>
       )}
     </>
   );
 }
 
-// ink: heading color; body: paragraph color (lets it sit on navy or light bands)
-function FindingIntro({ n, title, children, isMobile, id, ink = NAVY, body = NAVY }) {
+// Top of a design section: Annie's picture, a "Fixing: …" header, her story,
+// and the issue it addresses. Colors are for the navy band it sits on.
+function FindingIntro({ title, children, issue, isMobile, id }) {
   return (
     <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 20 : 70 }}>
       <Placeholder h={isMobile ? 140 : 260} round />
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
-        <p style={mono(isMobile ? 22 : 28, { letterSpacing: "1.23px", lineHeight: 1.4, color: ink })}>Finding {n}</p>
-        <H2 isMobile={isMobile} id={id} color={ink}>{title}</H2>
-        <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty", color: body })}>{children}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+        <h2 id={id} style={mono(isMobile ? 24 : 30, { letterSpacing: "2px", lineHeight: 1.25, color: LIME, textWrap: "balance" })}>{title}</h2>
+        <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty", color: "#FFFFFF" })}>{children}</p>
+        {issue && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6, paddingLeft: 16, borderLeft: `2px solid ${LIME}` }}>
+            <h3 style={mono(16, { letterSpacing: "1.8px", fontWeight: 500, color: LIME })}>The issue</h3>
+            <p style={sans(isMobile ? 16 : 18, { lineHeight: "26px", textWrap: "pretty", color: "#FFFFFF" })}>{issue}</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -821,6 +838,8 @@ export default function FranksroomsCaseStudy() {
   const p = { isMobile, wide };
   return (
     <main style={{ background: CREAM, width: "100%", overflowX: "clip", minHeight: "100vh" }}>
+      {/* A lime line between navy design sections that sit back to back. */}
+      <style>{`section[data-design] + section[data-design] { border-top: 1px solid ${LIME}; }`}</style>
       <SiteNav isMobile={isMobile} current="franksrooms" />
 
       {/* Hero */}
@@ -977,14 +996,12 @@ export default function FranksroomsCaseStudy() {
         </Band>
 
         {/* Finding 1: redesign up front, research tucked underneath */}
-        <DesignSection n={1} id="results" dark={true} researchBg={SAND} reel={SEARCH_REEL} {...p}
-          title="The search gone wrong."
+        <DesignSection n={1} id="results" researchBg={SAND} reel={SEARCH_REEL} {...p}
+          title="Fixing: The search"
+          issue={"Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust of the system. They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself."}
           intro={<>Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…</>}
         >
             <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-              <Issue isMobile={isMobile}>
-                {["Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust of the system.", "They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself."]}
-              </Issue>
               <Quote isMobile={isMobile}>“Once I see things that don’t match up to what I was searching, I’m like damn I can’t trust the filter system.” — P9</Quote>
               <StatRow isMobile={isMobile}>
                 <Stat n="9/10" isMobile={isMobile}>participants encountered difficulty in search and filtering.</Stat>
@@ -1005,12 +1022,12 @@ export default function FranksroomsCaseStudy() {
         </DesignSection>
 
         {/* Finding 2: redesign up front, research tucked underneath */}
-        <DesignSection n={2} id="redesign-2" dark={false} researchBg={CREAM} reel={LOCATION_REEL} {...p}
-          title="Neighborhood confusion"
+        <DesignSection n={2} id="redesign-2" researchBg={CREAM} reel={LOCATION_REEL} {...p}
+          title="Fixing: The neighborhood confusion"
+          issue={"Location fit is a priority for seekers, but unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search."}
           intro={<>Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…</>}
         >
             <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-              <Issue isMobile={isMobile}>Location fit is a priority for seekers, but unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search.</Issue>
               <StatRow isMobile={isMobile}>
                 <Stat n="8/10" isMobile={isMobile}>participants struggled with location and map issues</Stat>
                 <Stat n="7/10" isMobile={isMobile}>found neighborhood labels unclear or incorrect</Stat>
@@ -1053,17 +1070,13 @@ export default function FranksroomsCaseStudy() {
         </DesignSection>
 
         {/* Finding 3: redesign up front, research tucked underneath */}
-        <DesignSection n={3} id="redesign-3" dark={true} researchBg={SAND} reel={WELCOME_REEL} {...p}
-          title="Who’s welcome and who fits?"
+        <DesignSection n={3} id="redesign-3" researchBg={SAND} reel={WELCOME_REEL} {...p}
+          title="Fixing: The fit question"
+          issue={<>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>}
           intro={<>Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...</>}
         >
             <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-              <Issue
-                isMobile={isMobile}
-                aside={<Stat n="65%" source="Google Analytics site data" isMobile={isMobile} style={{ width: isMobile ? "100%" : 370, flex: "none" }}>Of user profiles were viewed by two or fewer people.</Stat>}
-              >
-                <>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>
-              </Issue>
+              <Stat n="65%" source="Google Analytics site data" isMobile={isMobile}>Of user profiles were viewed by two or fewer people.</Stat>
               <StatRow isMobile={isMobile}>
                 <Stat n="7/10" isMobile={isMobile}>participants struggled to find information about whom listings were “suitable for,” aka, <b>who was welcome.</b></Stat>
                 <Stat n="7/10" isMobile={isMobile}>found lifestyle and values labels were vague and unclear in their meaning or just not specific enough.</Stat>

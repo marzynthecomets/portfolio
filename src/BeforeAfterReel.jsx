@@ -458,6 +458,10 @@ const btnStyle = (ink, fill) => ({
   gap: 6,
 });
 
+// Reel control buttons: lime circle artwork shared with the Process stepper.
+const BTN = "/franksrooms/process";
+const iconBtn = { all: "unset", width: 44, height: 44, borderRadius: "50%", cursor: "pointer", transition: "opacity 200ms ease" };
+
 // `dark` (default) is for navy sections: navy stage, white frame and controls.
 export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark = true }) {
   // On navy: lime controls with navy text. On light: navy outlines.
@@ -741,15 +745,17 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
               </button>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
-            <button type="button" style={{ ...btn, opacity: i === 0 ? 0.35 : 1 }} onClick={() => { setPlaying(false); go(i - 1, true); }} disabled={i === 0} aria-label="Previous step" >
-              ←
+          <div style={{ display: "flex", gap: 12, marginLeft: "auto" }}>
+            {/* Icon buttons, same artwork as the Process stepper's chevrons. */}
+            <button type="button" style={{ ...iconBtn, opacity: i === 0 ? 0.35 : 1, cursor: i === 0 ? "default" : "pointer" }} onClick={() => { setPlaying(false); go(i - 1, true); }} disabled={i === 0} aria-label="Previous step">
+              <img src={`${BTN}/arrow-prev.svg`} alt="" width={44} height={44} style={{ display: "block" }} />
             </button>
-            <button type="button" style={{ ...btn, minWidth: 84 }} onClick={toggle}>
-              {playing ? "Pause" : atEnd ? "Replay" : "Play"}
+            <button type="button" style={iconBtn} onClick={toggle} aria-label={playing ? "Pause" : atEnd ? "Replay" : "Play"}>
+              <img src={`${BTN}/btn-${playing ? "pause" : atEnd ? "replay" : "play"}.svg`} alt="" width={44} height={44} style={{ display: "block" }} />
             </button>
-            <button type="button" style={{ ...btn, opacity: atEnd ? 0.35 : 1 }} onClick={() => { setPlaying(false); go(i + 1); }} disabled={atEnd} aria-label="Next step">
-              →
+            <button type="button" style={{ ...iconBtn, opacity: atEnd ? 0.35 : 1, cursor: atEnd ? "default" : "pointer" }} onClick={() => { setPlaying(false); go(i + 1); }} disabled={atEnd} aria-label="Next step">
+              {/* the "next" art is the "prev" art mirrored, as in the Process stepper */}
+              <img src={`${BTN}/arrow-next.svg`} alt="" width={44} height={44} style={{ display: "block", transform: "scaleX(-1)" }} />
             </button>
           </div>
         </div>

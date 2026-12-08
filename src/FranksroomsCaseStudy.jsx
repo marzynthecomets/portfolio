@@ -464,22 +464,13 @@ const rise = (shown, step) => ({
 function Tasks({ isMobile }) {
   // One animated drawing per scenario card (see scripts/franksrooms_scenarios.py).
   const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
-  // Order things arrive in: scenario 1 (beat 0), task 1 (beat 1), scenario 2 (beat 2), task 2 (beat 3)…
-  const scenStep = (k) => 2 * k;
-  const taskStep = (k) => 2 * k + 1;
 
-  // shown: is the card visible yet; step: which beat it arrives on.
+  // shown: is the card visible yet; step: which beat it arrives on (card k on beat k).
   // The drawing starts ~250ms after its card begins rising.
   const scen = (s, k, shown, step) => (
-    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box", ...rise(shown, step) }}>
-      {SCEN_ART[k] ? <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={step * STEP + 250} /> : <Placeholder h={117} style={{ borderRadius: 0 }} />}
+    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box", height: "100%", ...rise(shown, step) }}>
+      <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={step * STEP + 250} />
       <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
-    </div>
-  );
-  const task = (t, k, shown, step) => (
-    <div style={{ background: MILK, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 11.2, boxSizing: "border-box", ...rise(shown, step) }}>
-      <p style={mono(13, { letterSpacing: "1.7px", lineHeight: "17px" })}>Task {k + 1}</p>
-      <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{t}</p>
     </div>
   );
   const badge = (k) => (
@@ -488,57 +479,49 @@ function Tasks({ isMobile }) {
     </span>
   );
   if (isMobile) {
-    // Stacked: each scenario+task pair watches the scroll on its own, since
-    // later pairs are far below the first.
+    // Stacked: each card watches the scroll on its own, since later ones are far below.
     return (
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 28 }}>
-        {SCENARIOS.map(([s, t], k) => <MobilePair key={k} k={k} s={s} t={t} scen={scen} task={task} badge={badge} />)}
+      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 20 }}>
+        {SCENARIOS.map(([s], k) => <MobileScenario key={k} k={k} s={s} scen={scen} />)}
       </ol>
     );
   }
-  return <DesktopTasks scen={scen} task={task} badge={badge} scenStep={scenStep} taskStep={taskStep} />;
+  return <DesktopTasks scen={scen} badge={badge} />;
 }
 
-// Desktop: the whole 3-column block runs as one sequence once it's in view.
-function DesktopTasks({ scen, task, badge, scenStep, taskStep }) {
+// Desktop: the three cards rise in one after another; underneath, a stem drops
+// from the middle of each card to a numbered badge, and one line joins the badges.
+function DesktopTasks({ scen, badge }) {
   const ref = useRef(null);
   const shown = useInView(ref, 0.25);
+  const STEM = 26;                                // stem length from card to badge
   return (
     <ol ref={ref} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
-      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k, shown, scenStep(k))}</li>)}
-      {/* Connector: a short stem from each scenario, a badge on a shared rail, a stem down to each task. */}
-      <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: 71 }}>
-        {/* The rail draws itself left to right, reaching each badge as that badge's task arrives. */}
+      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k, shown, k)}</li>)}
+      <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: STEM + 18.7 }}>
+        {/* The line draws left to right, reaching each badge as its card lands. */}
         <div style={{
-          position: "absolute", left: 127, right: 127, top: 34.4, height: 1.9, background: LINE,
+          position: "absolute", left: 127, right: 127, top: STEM + 9.35 - 0.95, height: 1.9, background: LINE,
           transformOrigin: "left", transform: shown ? "scaleX(1)" : "scaleX(0)",
-          transition: shown ? `transform ${(taskStep(2) - taskStep(0)) * STEP}ms linear ${taskStep(0) * STEP}ms` : "none",
+          transition: shown ? `transform ${2 * STEP}ms linear ${STEP / 2}ms` : "none",
         }} />
         {[0, 1, 2].map((k) => (
-          // Each stem + badge arrives with its task.
-          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, bottom: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center", opacity: shown ? 1 : 0, transition: shown ? `opacity 400ms ease ${taskStep(k) * STEP}ms` : "none" }}>
-            <div style={{ width: 1.9, height: 26, background: LINE }} />
+          // Each stem + badge appears with its card.
+          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center", opacity: shown ? 1 : 0, transition: shown ? `opacity 400ms ease ${k * STEP + 200}ms` : "none" }}>
+            <div style={{ width: 1.9, height: STEM, background: LINE }} />
             {badge(k)}
-            <div style={{ width: 1.9, height: 26, background: LINE }} />
           </div>
         ))}
       </li>
-      {SCENARIOS.map(([, t], k) => <li key={`t${k}`} style={{ gridRow: 3, gridColumn: k + 1, display: "flex", flexDirection: "column", alignSelf: "start" }}>{task(t, k, shown, taskStep(k))}</li>)}
     </ol>
   );
 }
 
-// Mobile: one scenario → badge → task, sequenced on its own beat (0, 1, 1).
-function MobilePair({ k, s, t, scen, task, badge }) {
+// Mobile: one scenario card, rising in when it scrolls into view.
+function MobileScenario({ k, s, scen }) {
   const ref = useRef(null);
   const shown = useInView(ref, 0.2);
-  return (
-    <li ref={ref} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {scen(s, k, shown, 0)}
-      <div style={{ display: "flex", justifyContent: "center", ...rise(shown, 1) }}>{badge(k)}</div>
-      {task(t, k, shown, 1)}
-    </li>
-  );
+  return <li ref={ref}>{scen(s, k, shown, 0)}</li>;
 }
 
 /* ---------- The process: 5-step clickable stepper ---------- */
@@ -642,7 +625,7 @@ const TOC = [
   ["brief", "The Brief"],
   ["methods", "How We Did It"],
   ["process", "The Process"],
-  ["study", "The Study"],
+  ["study", "What We Learned"],
   ["results", "Results"],
 ];
 
@@ -876,8 +859,8 @@ export default function FranksroomsCaseStudy() {
         <Band id="study" bg={CREAM} {...p} gap={64}>
           <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <H2 center isMobile={isMobile}>The Study</H2>
-              <Lead center isMobile={isMobile}>To choose our tasks, we started with whom a FranksRoom user might be, and what they might need.</Lead>
+              <H2 center isMobile={isMobile}>What We Learned</H2>
+              <Lead center isMobile={isMobile}>From our research, we better understood what a user journey and mindset might look like for a sublet&#8209;seeker on FranksRooms.</Lead>
             </div>
             <div style={{ background: LIME50, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", gap: isMobile ? 20 : 70 }}>
               <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 24 }}>

@@ -985,7 +985,7 @@ export default function FranksroomsCaseStudy() {
               </ul>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
-              <h3 style={{ ...eyebrow(), textAlign: "center" }}>What we delivered</h3>
+              <h3 style={{ ...eyebrow(), textAlign: "center", marginBottom: 6 }}>What we delivered</h3>
               {/* Three cards, each with a looping icon (scripts/franksrooms_tldr.py) */}
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 20 }}>
                 {[

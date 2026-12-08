@@ -341,14 +341,81 @@ function Media({ src, video, alt, w, h, inset, isMobile }) {
   );
 }
 
-function FindingIntro({ n, title, children, isMobile, id }) {
+/* ---------- Design sections (finding → redesign, research on demand) ---------- */
+// Each finding leads with its redesign: the story intro + the before/after reel.
+// The research behind it (issue, stats, evidence) stays folded away under an
+// "Expand to see research" button, with a "Close research" button inside it.
+//   dark: navy band (true) or lime-50 band (false); researchBg: research band color
+function DesignSection({ n, id, dark, researchBg, title, intro, reel, children, isMobile, wide }) {
+  const [open, setOpen] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const openBtn = useRef(null);                    // the "Expand" button (focus returns here on close)
+  const research = useRef(null);                   // top of the research block
+  const panelId = `research-${n}`;
+  const ink = dark ? LIME : NAVY;                  // headings
+  const body = dark ? "#FFFFFF" : NAVY;            // paragraph text
+  const behavior = reduced ? "auto" : "smooth";
+  const show = () => {
+    setOpen(true);
+    // after it renders, glide down to the start of the research
+    requestAnimationFrame(() => research.current?.scrollIntoView({ behavior, block: "start" }));
+  };
+  const hide = () => {
+    setOpen(false);
+    // bring the reader back to where they opened it, and put focus there
+    requestAnimationFrame(() => { openBtn.current?.scrollIntoView({ behavior, block: "center" }); openBtn.current?.focus({ preventScroll: true }); });
+  };
+  // Pill button shared by open/close. tone: colors for the band it sits on.
+  const pill = (onDark) => ({
+    all: "unset", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 10,
+    padding: "13px 22px", borderRadius: 999, boxSizing: "border-box",
+    background: onDark ? LIME : NAVY, color: onDark ? NAVY : LIME,
+    fontFamily: F.mono, fontSize: 14, letterSpacing: "1.6px", textTransform: "uppercase", fontWeight: 500,
+  });
+  const chev = (up) => (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ transform: up ? "rotate(180deg)" : "none", transition: "transform 200ms ease" }}>
+      <path d="M2.5 5l4.5 4.5L11.5 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+  return (
+    <>
+      <Band id={id} bg={dark ? NAVY : LIME50} isMobile={isMobile} wide={wide} gap={40}>
+        <FindingIntro n={n} title={title} isMobile={isMobile} ink={ink} body={body}>{intro}</FindingIntro>
+        <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark={dark} />
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <button ref={openBtn} type="button" aria-expanded={open} aria-controls={panelId} onClick={open ? hide : show} style={pill(dark)}>
+            {open ? "Hide research" : "Expand to see research"} {chev(open)}
+          </button>
+        </div>
+      </Band>
+      {open && (
+        <Band bg={researchBg} isMobile={isMobile} wide={wide} gap={30}>
+          <div ref={research} id={panelId} style={{ display: "flex", flexDirection: "column", gap: 30, scrollMarginTop: 24 }}>
+            {/* close at the top too, so nobody has to scroll to the end to get out */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+              <p style={mono(isMobile ? 16 : 18, { letterSpacing: "1.8px", fontWeight: 500 })}>The research behind finding {n}</p>
+              <button type="button" onClick={hide} aria-controls={panelId} style={{ ...pill(false), padding: "9px 16px", fontSize: 12 }}>Close {chev(true)}</button>
+            </div>
+            {children}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <button type="button" onClick={hide} aria-controls={panelId} style={pill(false)}>Close research {chev(true)}</button>
+            </div>
+          </div>
+        </Band>
+      )}
+    </>
+  );
+}
+
+// ink: heading color; body: paragraph color (lets it sit on navy or light bands)
+function FindingIntro({ n, title, children, isMobile, id, ink = NAVY, body = NAVY }) {
   return (
     <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 20 : 70 }}>
       <Placeholder h={isMobile ? 140 : 260} round />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
-        <p style={mono(isMobile ? 22 : 28, { letterSpacing: "1.23px", lineHeight: 1.4 })}>Finding {n}</p>
-        <H2 isMobile={isMobile} id={id}>{title}</H2>
-        <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty" })}>{children}</p>
+        <p style={mono(isMobile ? 22 : 28, { letterSpacing: "1.23px", lineHeight: 1.4, color: ink })}>Finding {n}</p>
+        <H2 isMobile={isMobile} id={id} color={ink}>{title}</H2>
+        <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty", color: body })}>{children}</p>
       </div>
     </div>
   );
@@ -368,14 +435,6 @@ function Issue({ children, aside, isMobile }) {
   );
 }
 
-function ReelBand({ title, reel, isMobile, wide, id }) {
-  return (
-    <Band id={id} bg={NAVY} isMobile={isMobile} wide={wide} gap={28}>
-      <H2 center color={LIME} isMobile={isMobile}>{title}</H2>
-      <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} />
-    </Band>
-  );
-}
 
 /* ---------- Methods accordion ---------- */
 const METHOD_ART = "/franksrooms/methods";
@@ -917,137 +976,134 @@ export default function FranksroomsCaseStudy() {
           <Tasks isMobile={isMobile} />
         </Band>
 
-        {/* Finding 1 */}
-        <Band id="results" bg={SAND} {...p} gap={40}>
-          <FindingIntro n={1} title="The search gone wrong." isMobile={isMobile}>
-            Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…
-          </FindingIntro>
-          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-            <Issue isMobile={isMobile}>
-              {["Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust of the system.", "They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself."]}
-            </Issue>
-            <Quote isMobile={isMobile}>“Once I see things that don’t match up to what I was searching, I’m like damn I can’t trust the filter system.” — P9</Quote>
-            <StatRow isMobile={isMobile}>
-              <Stat n="9/10" isMobile={isMobile}>participants encountered difficulty in search and filtering.</Stat>
-              <Stat n="6x" isMobile={isMobile}>Average number of returns to search inputs before a user could complete one task.</Stat>
-              <Stat n="25%" source="Google Analytics site data" isMobile={isMobile}>of all site sessions that started on the results page went straight back to the homepage.</Stat>
-            </StatRow>
-            <Evidence
-              title="A lack of filter visibility compounds the issue"
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/gaze-filters.webp`, video: `${STUDY}/gaze-filters.mp4`, w: 707, h: 399, alt: "Gaze path replay of participant P9 on the FranksRooms homepage, from first entering search criteria to first noticing the location and date fields were empty." }}
-            >
-              {[
-                <>Even when filters worked, participants were losing them on the page because the <b>filters are small and would scroll away as they scrolled.</b></>,
-                <>Here’s a gaze path replay. It took <b>1 minute and 33 seconds</b> before P9 realized their search criteria wasn’t active.</>,
-              ]}
-            </Evidence>
-          </div>
-        </Band>
-        <ReelBand title="So we made some design changes..." reel={SEARCH_REEL} {...p} />
+        {/* Finding 1: redesign up front, research tucked underneath */}
+        <DesignSection n={1} id="results" dark={true} researchBg={SAND} reel={SEARCH_REEL} {...p}
+          title="The search gone wrong."
+          intro={<>Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…</>}
+        >
+            <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+              <Issue isMobile={isMobile}>
+                {["Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust of the system.", "They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself."]}
+              </Issue>
+              <Quote isMobile={isMobile}>“Once I see things that don’t match up to what I was searching, I’m like damn I can’t trust the filter system.” — P9</Quote>
+              <StatRow isMobile={isMobile}>
+                <Stat n="9/10" isMobile={isMobile}>participants encountered difficulty in search and filtering.</Stat>
+                <Stat n="6x" isMobile={isMobile}>Average number of returns to search inputs before a user could complete one task.</Stat>
+                <Stat n="25%" source="Google Analytics site data" isMobile={isMobile}>of all site sessions that started on the results page went straight back to the homepage.</Stat>
+              </StatRow>
+              <Evidence
+                title="A lack of filter visibility compounds the issue"
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/gaze-filters.webp`, video: `${STUDY}/gaze-filters.mp4`, w: 707, h: 399, alt: "Gaze path replay of participant P9 on the FranksRooms homepage, from first entering search criteria to first noticing the location and date fields were empty." }}
+              >
+                {[
+                  <>Even when filters worked, participants were losing them on the page because the <b>filters are small and would scroll away as they scrolled.</b></>,
+                  <>Here’s a gaze path replay. It took <b>1 minute and 33 seconds</b> before P9 realized their search criteria wasn’t active.</>,
+                ]}
+              </Evidence>
+            </div>
+        </DesignSection>
 
-        {/* Finding 2 */}
-        <Band bg={CREAM} {...p} gap={40}>
-          <FindingIntro n={2} title="Neighborhood confusion" isMobile={isMobile}>
-            Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…
-          </FindingIntro>
-          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-            <Issue isMobile={isMobile}>Location fit is a priority for seekers, but unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search.</Issue>
-            <StatRow isMobile={isMobile}>
-              <Stat n="8/10" isMobile={isMobile}>participants struggled with location and map issues</Stat>
-              <Stat n="7/10" isMobile={isMobile}>found neighborhood labels unclear or incorrect</Stat>
-              <Stat n="47%" source="Google Analytics site data" isMobile={isMobile}>of visitors land directly on listings, bypassing the initial location search.</Stat>
-            </StatRow>
-            <Evidence
-              title="Users are looking at titles for location, but not all titles have it."
-              quotes={["“So I like the title like ‘in Bushwick’... but some of these are just ‘I have a studio apartment’ like I didn’t go to that one cause I don’t know where that is.” — P9"]}
-              quoteFirst
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/titles.webp`, w: 799, h: 357, inset: true, alt: "Two listing cards side by side. Left: the listing title has location information. Right: the listing title does not have location information." }}
-            />
-            <Evidence
-              title="There are location tags, but they’re going unseen"
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/tag-skipping.webp`, video: `${STUDY}/tag-skipping.mp4`, w: 707, h: 397, alt: "Gaze replay of a participant scanning search results and skipping over the location tags at the top left of each card." }}
-            >
-              In an analysis of gaze data, location tags on the cards in the top left of the cards were usually skipped over since they are far from the main grouping of information on the card. They’re also often incomplete or incorrect.
-            </Evidence>
-            <Evidence
-              title="The map tool is also going undiscovered"
-              quotes={["“I didn't even notice they had a map here. I guess this would be helpful.” — P8"]}
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/left-fixations.webp`, video: `${STUDY}/left-fixations.mp4`, w: 707, h: 400, alt: "Opacity map of where testers looked on the results page: bright areas cluster on the left, away from the map view toggle on the right." }}
-            >
-              Opacity maps show us where testers are actually looking (see the bright spots), primarily to the left of the page, missing the map view toggle.
-            </Evidence>
-            <Evidence
-              title="Lack of transit information slows users down"
-              quotes={[
-                "On Streeteasy, “I love how it shows you what subways you're near.” — P4",
-                "“I want like, you know, it to be close to transportation.” — P9",
-                "Wanted “information on like how close each apartment is to certain things like the train.” — P7",
-              ]}
-              isMobile={isMobile}
-            >
-              Users in NYC heavily value information about proximity to transit for their daily commute but the listings do not include that information.
-            </Evidence>
-          </div>
-        </Band>
-        <ReelBand title="Which led us to these design changes..." reel={LOCATION_REEL} {...p} />
+        {/* Finding 2: redesign up front, research tucked underneath */}
+        <DesignSection n={2} id="redesign-2" dark={false} researchBg={CREAM} reel={LOCATION_REEL} {...p}
+          title="Neighborhood confusion"
+          intro={<>Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…</>}
+        >
+            <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+              <Issue isMobile={isMobile}>Location fit is a priority for seekers, but unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search.</Issue>
+              <StatRow isMobile={isMobile}>
+                <Stat n="8/10" isMobile={isMobile}>participants struggled with location and map issues</Stat>
+                <Stat n="7/10" isMobile={isMobile}>found neighborhood labels unclear or incorrect</Stat>
+                <Stat n="47%" source="Google Analytics site data" isMobile={isMobile}>of visitors land directly on listings, bypassing the initial location search.</Stat>
+              </StatRow>
+              <Evidence
+                title="Users are looking at titles for location, but not all titles have it."
+                quotes={["“So I like the title like ‘in Bushwick’... but some of these are just ‘I have a studio apartment’ like I didn’t go to that one cause I don’t know where that is.” — P9"]}
+                quoteFirst
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/titles.webp`, w: 799, h: 357, inset: true, alt: "Two listing cards side by side. Left: the listing title has location information. Right: the listing title does not have location information." }}
+              />
+              <Evidence
+                title="There are location tags, but they’re going unseen"
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/tag-skipping.webp`, video: `${STUDY}/tag-skipping.mp4`, w: 707, h: 397, alt: "Gaze replay of a participant scanning search results and skipping over the location tags at the top left of each card." }}
+              >
+                In an analysis of gaze data, location tags on the cards in the top left of the cards were usually skipped over since they are far from the main grouping of information on the card. They’re also often incomplete or incorrect.
+              </Evidence>
+              <Evidence
+                title="The map tool is also going undiscovered"
+                quotes={["“I didn't even notice they had a map here. I guess this would be helpful.” — P8"]}
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/left-fixations.webp`, video: `${STUDY}/left-fixations.mp4`, w: 707, h: 400, alt: "Opacity map of where testers looked on the results page: bright areas cluster on the left, away from the map view toggle on the right." }}
+              >
+                Opacity maps show us where testers are actually looking (see the bright spots), primarily to the left of the page, missing the map view toggle.
+              </Evidence>
+              <Evidence
+                title="Lack of transit information slows users down"
+                quotes={[
+                  "On Streeteasy, “I love how it shows you what subways you're near.” — P4",
+                  "“I want like, you know, it to be close to transportation.” — P9",
+                  "Wanted “information on like how close each apartment is to certain things like the train.” — P7",
+                ]}
+                isMobile={isMobile}
+              >
+                Users in NYC heavily value information about proximity to transit for their daily commute but the listings do not include that information.
+              </Evidence>
+            </div>
+        </DesignSection>
 
-        {/* Finding 3 */}
-        <Band bg={SAND} {...p} gap={64}>
-          <FindingIntro n={3} title="Who’s welcome and who fits?" isMobile={isMobile}>
-            Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...
-          </FindingIntro>
-          <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
-            <Issue
-              isMobile={isMobile}
-              aside={<Stat n="65%" source="Google Analytics site data" isMobile={isMobile} style={{ width: isMobile ? "100%" : 370, flex: "none" }}>Of user profiles were viewed by two or fewer people.</Stat>}
-            >
-              <>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>
-            </Issue>
-            <StatRow isMobile={isMobile}>
-              <Stat n="7/10" isMobile={isMobile}>participants struggled to find information about whom listings were “suitable for,” aka, <b>who was welcome.</b></Stat>
-              <Stat n="7/10" isMobile={isMobile}>found lifestyle and values labels were vague and unclear in their meaning or just not specific enough.</Stat>
-              <Stat n="30s" source="Google Analytics site data" isMobile={isMobile}>Average time spent on a profile, not enough for reading, just glancing.</Stat>
-            </StatRow>
-            <Evidence
-              title="Listers can have strong preferences on who they live with but that’s buried on the listings"
-              quotes={["“I don't want to be shown units that are looking for specifically people who identify as female, because then it's just wasting my time. Why am I having to click in to find that out.” — P3, male"]}
-              quoteFirst
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/suitable-for.webp`, w: 707, h: 155, alt: "Listing page crop showing the “Suitable for” section partway down the page." }}
-            >
-              Many of the FranksRooms audience are female, and prefer to live with other women but the “Suitable For” section is more than halfway down the listing page.
-            </Evidence>
-            <Evidence
-              title="Lifestyle & values are on the profile, but few are even getting to the profile page"
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/profile-link.webp`, w: 707, h: 399, alt: "Listing page with the small lister avatar highlighted and a note: users must click here to get to the profile page." }}
-            >
-              On listing pages, the profile for the lister is small and not obviously clickable compared to other elements on the page.
-            </Evidence>
-            <Evidence
-              title="Lifestyle & values information is buried on the profile & difficult to scan quickly"
-              isMobile={isMobile}
-              media={{ src: `${STUDY}/lifestyle-gaze.webp`, video: `${STUDY}/lifestyle-gaze.mp4`, w: 680, h: 484, inset: true, alt: "Gaze replay over the profile's Lifestyle section, where each answer tag sits far from its label." }}
-            >
-              Even when participants got to the profile page, the lifestyle information about listers is at the very bottom, and the gap between the label and the input means users are either not looking at them or are working too hard to read them.
-            </Evidence>
-            <Evidence
-              title="Profiles tell you about the lister, but not the other roommates"
-              quotes={[
-                "”But then again, yeah, how would I know if they're LGBTQ-friendly if these profiles only show the people leaving [moving out]?” — P8",
-                "“It looks like it has a roommate with it, so I would want to know a little bit more about the roommate… [While evaluating a listing]” — P10",
-              ]}
-              isMobile={isMobile}
-            >
-              Participants noted that details on who the other roommates would be is often missing from both the listing and profiles pages.
-            </Evidence>
-          </div>
-        </Band>
-        <ReelBand title="Finally, we made these design changes..." reel={WELCOME_REEL} {...p} />
+        {/* Finding 3: redesign up front, research tucked underneath */}
+        <DesignSection n={3} id="redesign-3" dark={true} researchBg={SAND} reel={WELCOME_REEL} {...p}
+          title="Who’s welcome and who fits?"
+          intro={<>Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...</>}
+        >
+            <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+              <Issue
+                isMobile={isMobile}
+                aside={<Stat n="65%" source="Google Analytics site data" isMobile={isMobile} style={{ width: isMobile ? "100%" : 370, flex: "none" }}>Of user profiles were viewed by two or fewer people.</Stat>}
+              >
+                <>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>
+              </Issue>
+              <StatRow isMobile={isMobile}>
+                <Stat n="7/10" isMobile={isMobile}>participants struggled to find information about whom listings were “suitable for,” aka, <b>who was welcome.</b></Stat>
+                <Stat n="7/10" isMobile={isMobile}>found lifestyle and values labels were vague and unclear in their meaning or just not specific enough.</Stat>
+                <Stat n="30s" source="Google Analytics site data" isMobile={isMobile}>Average time spent on a profile, not enough for reading, just glancing.</Stat>
+              </StatRow>
+              <Evidence
+                title="Listers can have strong preferences on who they live with but that’s buried on the listings"
+                quotes={["“I don't want to be shown units that are looking for specifically people who identify as female, because then it's just wasting my time. Why am I having to click in to find that out.” — P3, male"]}
+                quoteFirst
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/suitable-for.webp`, w: 707, h: 155, alt: "Listing page crop showing the “Suitable for” section partway down the page." }}
+              >
+                Many of the FranksRooms audience are female, and prefer to live with other women but the “Suitable For” section is more than halfway down the listing page.
+              </Evidence>
+              <Evidence
+                title="Lifestyle & values are on the profile, but few are even getting to the profile page"
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/profile-link.webp`, w: 707, h: 399, alt: "Listing page with the small lister avatar highlighted and a note: users must click here to get to the profile page." }}
+              >
+                On listing pages, the profile for the lister is small and not obviously clickable compared to other elements on the page.
+              </Evidence>
+              <Evidence
+                title="Lifestyle & values information is buried on the profile & difficult to scan quickly"
+                isMobile={isMobile}
+                media={{ src: `${STUDY}/lifestyle-gaze.webp`, video: `${STUDY}/lifestyle-gaze.mp4`, w: 680, h: 484, inset: true, alt: "Gaze replay over the profile's Lifestyle section, where each answer tag sits far from its label." }}
+              >
+                Even when participants got to the profile page, the lifestyle information about listers is at the very bottom, and the gap between the label and the input means users are either not looking at them or are working too hard to read them.
+              </Evidence>
+              <Evidence
+                title="Profiles tell you about the lister, but not the other roommates"
+                quotes={[
+                  "”But then again, yeah, how would I know if they're LGBTQ-friendly if these profiles only show the people leaving [moving out]?” — P8",
+                  "“It looks like it has a roommate with it, so I would want to know a little bit more about the roommate… [While evaluating a listing]” — P10",
+                ]}
+                isMobile={isMobile}
+              >
+                Participants noted that details on who the other roommates would be is often missing from both the listing and profiles pages.
+              </Evidence>
+            </div>
+        </DesignSection>
       </div>
     </main>
   );

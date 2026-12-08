@@ -561,7 +561,6 @@ function Process({ isMobile }) {
   const last = PROCESS.length - 1;
   const go = (k) => setStep(Math.max(0, Math.min(last, k))); // clamp to the first/last step
   const dot = isMobile ? 36 : 57;                            // circle size
-  const [title, tags, copy] = PROCESS[step];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       {/* Stepper: labels over circles, joined by one line. Every column is a button. */}
@@ -592,11 +591,18 @@ function Process({ isMobile }) {
 
       {/* The open step. aria-live reads the new step out when it changes. */}
       <div id="process-panel" aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 40 }}>
-        <div style={{ width: isMobile ? "100%" : 400, display: "flex", flexDirection: "column", gap: 10 }}>
-          <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: isMobile ? "28px" : "34px", textTransform: "uppercase", fontWeight: 400, textWrap: "balance" })}>{step + 1}. {title}</h3>
-          <p style={mono(12, { textTransform: "uppercase", lineHeight: "21.76px", textWrap: "balance" })}>{tags.join(" / ")}</p>
-          {/* "pretty" stops a single word from ending up alone on the last line. */}
-          <p style={sans(16, { lineHeight: "21.76px", textWrap: "pretty" })}>{copy}</p>
+        {/* All five steps' text sits stacked in the same grid cell, with only the
+            current one visible. The cell is as tall as the longest step, so the
+            card keeps one height and nothing below it jumps when you switch. */}
+        <div style={{ width: isMobile ? "100%" : 400, display: "grid" }}>
+          {PROCESS.map(([t, tg, c], k) => (
+            <div key={k} aria-hidden={k !== step} style={{ gridArea: "1 / 1", display: "flex", flexDirection: "column", gap: 10, visibility: k === step ? "visible" : "hidden" }}>
+              <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: isMobile ? "28px" : "34px", textTransform: "uppercase", fontWeight: 400, textWrap: "balance" })}>{k + 1}. {t}</h3>
+              <p style={mono(12, { textTransform: "uppercase", lineHeight: "21.76px", textWrap: "balance" })}>{tg.join(" / ")}</p>
+              {/* "pretty" stops a single word from ending up alone on the last line. */}
+              <p style={sans(16, { lineHeight: "21.76px", textWrap: "pretty" })}>{c}</p>
+            </div>
+          ))}
         </div>
         {/* Icon slot — animated drawings go here next. */}
         <div style={{ width: isMobile ? "100%" : 306, flex: "none" }}><Placeholder h={194} style={{ borderRadius: 0 }} /></div>

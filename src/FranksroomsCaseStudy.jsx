@@ -461,71 +461,55 @@ const rise = (shown, step) => ({
   transition: shown ? `opacity 500ms ease ${step * STEP}ms, transform 600ms cubic-bezier(.2,.7,.3,1) ${step * STEP}ms` : "none",
 });
 
+// The three scenario cards, stacked vertically as wide cards: drawing on the
+// left, header + story on the right. A numbered rail runs down the left side.
+const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
+const SCEN_TITLES = ["The search", "The neighborhood", "The fit"];   // card headers (shown uppercase)
+
 function Tasks({ isMobile }) {
-  // One animated drawing per scenario card (see scripts/franksrooms_scenarios.py).
-  const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
-  const SCEN_TITLES = ["The search", "The neighborhood", "The fit"];   // card headers (shown uppercase)
-
-  // shown: is the card visible yet; step: which beat it arrives on (card k on beat k).
-  // The drawing starts ~250ms after its card begins rising.
-  const scen = (s, k, shown, step) => (
-    <div style={{ background: LIME50, border: `0.468px solid ${NAVY}`, borderRadius: 11.2, padding: 18.7, display: "flex", flexDirection: "column", gap: 18.7, boxSizing: "border-box", height: "100%", ...rise(shown, step) }}>
-      <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={step * STEP + 250} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <h3 style={mono(16, { letterSpacing: "2px", lineHeight: 1.2, textTransform: "uppercase", fontWeight: 500 })}>{SCEN_TITLES[k]}</h3>
-        <p style={sans(15, { fontStyle: "italic", lineHeight: "20.35px" })}>{s}</p>
-      </div>
-    </div>
-  );
-  const badge = (k) => (
-    <span aria-hidden="true" style={{ width: 18.7, height: 18.7, borderRadius: "50%", background: NAVY, color: LIME, display: "grid", placeItems: "center", fontFamily: F.sans, fontWeight: 700, fontSize: 10.3, position: "relative", zIndex: 1 }}>
-      {k + 1}
-    </span>
-  );
-  if (isMobile) {
-    // Stacked: each card watches the scroll on its own, since later ones are far below.
-    return (
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 20 }}>
-        {SCENARIOS.map(([s], k) => <MobileScenario key={k} k={k} s={s} scen={scen} />)}
-      </ol>
-    );
-  }
-  return <DesktopTasks scen={scen} badge={badge} />;
-}
-
-// Desktop: the three cards rise in one after another; underneath, a stem drops
-// from the middle of each card to a numbered badge, and one line joins the badges.
-function DesktopTasks({ scen, badge }) {
-  const ref = useRef(null);
-  const shown = useInView(ref, 0.25);
-  const STEM = 26;                                // stem length from card to badge
   return (
-    <ol ref={ref} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 254.4px)", justifyContent: "space-between", rowGap: 0 }}>
-      {SCENARIOS.map(([s], k) => <li key={`s${k}`} style={{ gridRow: 1, gridColumn: k + 1, display: "flex", flexDirection: "column" }}>{scen(s, k, shown, k)}</li>)}
-      <li aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / -1", position: "relative", height: STEM + 18.7 }}>
-        {/* The line draws left to right, reaching each badge as its card lands. */}
-        <div style={{
-          position: "absolute", left: 127, right: 127, top: STEM + 9.35 - 0.95, height: 1.9, background: LINE,
-          transformOrigin: "left", transform: shown ? "scaleX(1)" : "scaleX(0)",
-          transition: shown ? `transform ${2 * STEP}ms linear ${STEP / 2}ms` : "none",
-        }} />
-        {[0, 1, 2].map((k) => (
-          // Each stem + badge appears with its card.
-          <div key={k} style={{ position: "absolute", left: `calc(${k * 50}% + ${127 - k * 127}px)`, top: 0, width: 18.7, marginLeft: -9.35, display: "flex", flexDirection: "column", alignItems: "center", opacity: shown ? 1 : 0, transition: shown ? `opacity 400ms ease ${k * STEP + 200}ms` : "none" }}>
-            <div style={{ width: 1.9, height: STEM, background: LINE }} />
-            {badge(k)}
-          </div>
-        ))}
-      </li>
+    <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
+      {SCENARIOS.map(([s], k) => <ScenarioRow key={k} k={k} s={s} isMobile={isMobile} last={k === SCENARIOS.length - 1} />)}
     </ol>
   );
 }
 
-// Mobile: one scenario card, rising in when it scrolls into view.
-function MobileScenario({ k, s, scen }) {
+// One row = rail piece + card. Each row watches the scroll on its own, so
+// cards rise in one by one as you scroll down to them (and replay on return).
+function ScenarioRow({ k, s, isMobile, last }) {
   const ref = useRef(null);
-  const shown = useInView(ref, 0.2);
-  return <li ref={ref}>{scen(s, k, shown, 0)}</li>;
+  const shown = useInView(ref, 0.3);
+  const ART_W = isMobile ? 217 : 380;            // drawing width; height follows its 217:117 shape
+  const card = (
+    <div style={{ flex: 1, minWidth: 0, background: LIME50, border: `0.5px solid ${NAVY}`, borderRadius: 16, padding: isMobile ? 18.7 : 28,
+                  display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 18 : 40, boxSizing: "border-box", ...rise(shown, 0) }}>
+      <div style={{ width: isMobile ? "100%" : ART_W, flex: "none" }}>
+        <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={250} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 14 }}>
+        <h3 style={mono(isMobile ? 16 : 24, { letterSpacing: isMobile ? "2px" : "3px", lineHeight: 1.2, textTransform: "uppercase", fontWeight: 500 })}>{SCEN_TITLES[k]}</h3>
+        <p style={sans(isMobile ? 15 : 20, { fontStyle: "italic", lineHeight: isMobile ? "20.35px" : "29px", textWrap: "pretty" })}>{s}</p>
+      </div>
+    </div>
+  );
+  if (isMobile) return <li ref={ref} style={{ paddingBottom: last ? 0 : 20 }}>{card}</li>;
+  // Desktop: a 40px rail column. The line runs the full height of each row (so the
+  // rows join into one line), stopping at the first badge's top and the last badge's bottom.
+  return (
+    <li ref={ref} style={{ display: "flex", gap: 24, alignItems: "stretch" }}>
+      <div aria-hidden="true" style={{ width: 40, flex: "none", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        {/* line above the badge (hidden on the first row); grows downward when the row arrives */}
+        <div style={{ flex: 1, width: 1.9, background: k === 0 ? "transparent" : LINE, transformOrigin: "top", transform: shown ? "scaleY(1)" : "scaleY(0)", transition: shown ? "transform 400ms ease" : "none" }} />
+        <span style={{ width: 28, height: 28, borderRadius: "50%", background: NAVY, color: LIME, display: "grid", placeItems: "center", fontFamily: F.sans, fontWeight: 700, fontSize: 14, flex: "none",
+                       opacity: shown ? 1 : 0, transform: shown ? "scale(1)" : "scale(.6)", transition: shown ? "opacity 300ms ease 300ms, transform 400ms cubic-bezier(.3,1.6,.5,1) 300ms" : "none" }}>
+          {k + 1}
+        </span>
+        {/* line below the badge (hidden on the last row) */}
+        <div style={{ flex: 1, width: 1.9, background: last ? "transparent" : LINE, transformOrigin: "top", transform: shown ? "scaleY(1)" : "scaleY(0)", transition: shown ? "transform 400ms ease 500ms" : "none" }} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0, padding: "14px 0", display: "flex" }}>{card}</div>
+    </li>
+  );
 }
 
 /* ---------- The process: 5-step clickable stepper ---------- */

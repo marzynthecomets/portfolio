@@ -391,8 +391,8 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, r
         {/* The insight, set as the reel's header + subhead: what the redesign below sets out to do. */}
         {insight && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center", marginTop: isMobile ? 8 : 24 }}>
-            <h3 style={mono(isMobile ? 16 : 18, { letterSpacing: "2px", fontWeight: 500, color: LIME })}>The insight</h3>
-            <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", color: "#FFFFFF", maxWidth: 720, textWrap: "balance" })}>{insight}</p>   {/* same size as Annie's story */}
+            <h3 style={mono(isMobile ? 16 : 18, { letterSpacing: "1.8px", fontWeight: 500, color: LIME })}>The insight</h3>
+            <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", color: "#FFFFFF", width: "100%", textWrap: "balance" })}>{insight}</p>   {/* same size as Annie's story */}
           </div>
         )}
         <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark />
@@ -440,7 +440,7 @@ function FindingIntro({ title, children, issue, img, isMobile, id }) {
         {/* "The issue" and "The insight": small labelled blocks with a lime bar on the left */}
         {[["The issue", issue]].filter(([, txt]) => txt).map(([label, txt]) => (
           <div key={label} style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6, paddingLeft: 16, borderLeft: `2px solid ${LIME}` }}>
-            <h3 style={mono(16, { letterSpacing: "1.8px", fontWeight: 500, color: LIME })}>{label}</h3>
+            <h3 style={mono(isMobile ? 16 : 18, { letterSpacing: "1.8px", fontWeight: 500, color: LIME })}>{label}</h3>   {/* same as "The insight" */}
             <p style={sans(isMobile ? 16 : 18, { lineHeight: "26px", textWrap: "pretty", color: "#FFFFFF" })}>{txt}</p>
           </div>
         ))}
@@ -771,6 +771,7 @@ const TOC = [
   ["process", "The Process"],
   ["study", "What We Learned"],
   ["results", "Results"],
+  ["conclusion", "Conclusion"],
 ];
 
 // Which section is current.
@@ -1054,6 +1055,7 @@ export default function FranksroomsCaseStudy() {
         {/* Finding 2: redesign up front, research tucked underneath */}
         <DesignSection n={2} id="redesign-2" researchBg={CREAM} reel={LOCATION_REEL} {...p}
           title="Fixing: The neighborhood confusion"
+          img="/franksrooms/annie/annie-neighborhood.webp"
           issue={"Location fit is a priority for seekers, but buried map tools, unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search."}
           insight={<>We have to provide critical location information that users expect <b>where</b> they expect it.</>}
           intro={<>Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…</>}
@@ -1103,6 +1105,7 @@ export default function FranksroomsCaseStudy() {
         {/* Finding 3: redesign up front, research tucked underneath */}
         <DesignSection n={3} id="redesign-3" researchBg={SAND} reel={WELCOME_REEL} {...p}
           title="Fixing: The fit question"
+          img="/franksrooms/annie/annie-fit.webp"
           issue={<>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>}
           insight={"We have to stop making the user work for the information and bring it to them."}
           intro={<>Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...</>}
@@ -1149,6 +1152,24 @@ export default function FranksroomsCaseStudy() {
               </Evidence>
             </div>
         </DesignSection>
+
+        {/* Conclusion */}
+        <Band id="conclusion" bg={CREAM} {...p} gap={36}>
+          <H2 isMobile={isMobile}>Conclusion</H2>
+          {[
+            ["What We Shared", ["We presented these findings and design recommendations to the founder who was really interested in what we had done and surprised by the depth of the research we had completed. He was excited to see if any of the changes would result in improved outcomes. We focused on keeping our recommendations medium-to-easy to implement and shared annotated design files for easier development."]],
+            ["What We’d Love to Do Next", ["In the future, it would be interesting to compare the performance of implemented changes against the baseline data from our tests and to perform A/B testing to identify which changes are most successful and the learnings we could leverage across the site. We did ask testers about community features and monetization, but our scope was focused on usability of the main search process. It would be great to be able to design a study to focus on peer-to-peer interactions on the site, especially in terms of improving trust and safety."]],
+            ["What I Learned", [
+              "I really enjoyed getting to work in a lab setting with eye-tracking software. Gaze data reveals what humans forget to say, or don’t know how to verbalize. I also enjoyed getting to synthesize design recommendations from such a diverse group of thinkers, getting to understand their rationale and how to cohere choices into a unified design.",
+              "From FranksRooms, I got to learn the importance of following the user journey and diving deep into every interaction, no matter how small, because the little things add up to something as big as how someone finds a home and future friends.",
+            ]],
+          ].map(([head, paras]) => (
+            <div key={head} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <h3 style={mono(isMobile ? 20 : 24, { letterSpacing: "2px", lineHeight: 1.25 })}>{head}</h3>
+              {paras.map((t, k) => <p key={k} style={sans(isMobile ? 17 : 18, { lineHeight: "27px", textWrap: "pretty", maxWidth: 820 })}>{t}</p>)}
+            </div>
+          ))}
+        </Band>
       </div>
     </main>
   );

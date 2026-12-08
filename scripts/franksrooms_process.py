@@ -74,9 +74,8 @@ class Art:
         return f'<g><animate attributeName="opacity" from="1" to="0" begin="{t:.2f}s" dur="{dur}s" fill="freeze"/>{inner}</g>'
 
 def svg(body):
-    """Wrap a drawing on a white panel with a faint outline (sits on the milk card)."""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
-            f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="8" fill="#FFFFFF" stroke="{NAVY}" stroke-opacity=".25"/>{body}</svg>')
+    """Wrap a drawing. No background or frame: it sits straight on the card."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{body}</svg>')
 
 
 # =====================================================================
@@ -111,17 +110,27 @@ def p1(a):
 def p2(a):
     o = [f'<rect x="62" y="36" width="130" height="138" rx="8" {ln(2,"#fff")}/>',
          f'<rect x="102" y="28" width="50" height="16" rx="4" {ln(2, NAVY)}/>']
+    widths = [70, 54, 62]
+    # First the empty checklist writes itself: each box pops in and its line grows out.
     for i in range(3):
-        y, t = 60 + i * 26, 0.4 + i * 0.4
-        # box: starts white, turns lime as it's ticked
+        y, t = 60 + i * 26, 0.25 + i * 0.2
+        o.append(a.pop(85, y + 7, t, f'<rect x="78" y="{y}" width="14" height="14" rx="3" {ln(1.8,"#fff")}/>', 0.35))
+        bar = f'<rect x="102" y="{y+3}" height="7" rx="3.5" fill="{NAVY}" opacity="{1 if i==0 else .35}"'
         if a.anim:
-            o.append(f'<rect x="78" y="{y}" width="14" height="14" rx="3" {ln(1.8,"#fff")}><set attributeName="fill" to="{LIME}" begin="{t:.2f}s" fill="freeze"/></rect>')
+            o.append(bar + f' width="0"><animate attributeName="width" from="0" to="{widths[i]}" begin="{t+0.1:.2f}s" dur="0.4s" fill="freeze" {EASE}/></rect>')
+        else:
+            o.append(bar + f' width="{widths[i]}"/>')
+    # Then each item gets ticked: box turns lime, check draws on.
+    for i in range(3):
+        y, t = 60 + i * 26, 1.15 + i * 0.35
+        if a.anim:
+            o.append(f'<rect x="78" y="{y}" width="14" height="14" rx="3" {ln(1.8, LIME)} opacity="0"><set attributeName="opacity" to="1" begin="{t:.2f}s" fill="freeze"/></rect>')
         else:
             o.append(f'<rect x="78" y="{y}" width="14" height="14" rx="3" {ln(1.8, LIME)}/>')
-        o.append(a.draw(t, f'<path d="M81 {y+7} l3 3.5 l6 -7" {ln(2)}', 0.25))   # the tick draws on
-        o.append(f'<rect x="102" y="{y+3}" width="{[70,54,62][i]}" height="7" rx="3.5" fill="{NAVY}" opacity="{1 if i==0 else .35}"/>')
-    for i in range(10):                                                  # participants: white → lime, one by one
-        cx, cy, t = 216 + (i % 2) * 26, 56 + (i // 2) * 24, 1.7 + i * 0.09
+        o.append(a.draw(t, f'<path d="M81 {y+7} l3 3.5 l6 -7" {ln(2)}', 0.25))
+    # Finally the participants: white → lime, one by one.
+    for i in range(10):
+        cx, cy, t = 216 + (i % 2) * 26, 56 + (i // 2) * 24, 2.3 + i * 0.09
         if a.anim:
             o.append(f'<circle cx="{cx}" cy="{cy}" r="8" {ln(1.6,"#fff")}>'
                      f'<set attributeName="fill" to="{LIME}" begin="{t:.2f}s" fill="freeze"/>'

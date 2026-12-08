@@ -539,11 +539,91 @@ function MobilePair({ k, s, t, scen, task, badge }) {
   );
 }
 
+/* ---------- The process: 5-step clickable stepper ---------- */
+// Content for each step: title, the tags shown under it, and the copy.
+const PROCESS = [
+  ["Frame the problem", ["Founder interview", "Business goals", "Google Analytics"],
+    "We met with the founder to learn FranksRooms' goals, the intended user journey, and what current users were saying. Google Analytics showed us how people actually land on, use, and leave the site."],
+  ["Plan the study", ["Task design", "Interview guide", "Screener"],
+    "We wrote tasks and interview questions around one question: how do people find a sublet that fits? We recruited 10 NYC renters, ages 18–30, who had searched for housing before."],
+  ["Test the site", ["Eye-tracking", "Retrospective think-aloud", "Interviews", "SUS"],
+    "In Pratt's Usability Lab, participants worked through the tasks silently while Tobii tracked their gaze. Then we played back their recordings so they could walk us through what they were thinking, followed by an interview and a SUS survey."],
+  ["Make sense of the data", ["Affinity mapping", "Gaze analysis", "Triangulation"],
+    "We pulled pain points and patterns from the recordings and gaze data, affinity-mapped them into themes, and checked them against Google Analytics to see whether what we saw in the lab matched real site behavior."],
+  ["Design & deliver", ["Team recommendations", "Synthesis", "Redesign"],
+    "Each teammate mocked up fixes for our findings. Many touched the same pages, so I reviewed every recommendation and synthesized them into one coherent redesign."],
+];
+// Label widths from the Figma frame, so each label wraps onto two lines the same way.
+const PROCESS_LABEL_W = [116, 107, 101, 158, 105];
+
+function Process({ isMobile }) {
+  const [step, setStep] = useState(0);                       // which step is open (0–4)
+  const last = PROCESS.length - 1;
+  const go = (k) => setStep(Math.max(0, Math.min(last, k))); // clamp to the first/last step
+  const dot = isMobile ? 36 : 57;                            // circle size
+  const [title, tags, copy] = PROCESS[step];
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      {/* Stepper: labels over circles, joined by one line. Every column is a button. */}
+      <div style={{ position: "relative" }}>
+        {/* The line sits at the circles' center height, running first circle to last. */}
+        <div aria-hidden="true" style={{ position: "absolute", left: isMobile ? "10%" : 58, right: isMobile ? "10%" : 53, bottom: dot / 2, height: 1, background: NAVY }} />
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", justifyContent: "space-between", alignItems: "flex-end", position: "relative" }}>
+          {PROCESS.map(([label], k) => {
+            const on = k === step;
+            return (
+              <li key={k} style={{ flex: isMobile ? "1 1 0" : "none" }}>
+                <button
+                  type="button"
+                  onClick={() => go(k)}
+                  aria-current={on ? "step" : undefined}           // screen readers announce the current step
+                  aria-controls="process-panel"
+                  style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: isMobile ? 6 : 8, width: isMobile ? "100%" : PROCESS_LABEL_W[k] }}
+                >
+                  <span style={mono(isMobile ? 10 : 20.95, { textTransform: "uppercase", textAlign: "center", lineHeight: isMobile ? "13px" : "25.7px", letterSpacing: isMobile ? "0.5px" : 0 })}>{label}</span>
+                  {/* Circle: lime when current, pale lime otherwise; the thick right border is the offset shadow. */}
+                  <span style={{ width: dot, height: dot, borderRadius: "50%", boxSizing: "border-box", background: on ? LIME : LIME50, border: `0.5px solid ${NAVY}`, borderRightWidth: 3, transition: "background 200ms ease" }} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {/* The open step. aria-live reads the new step out when it changes. */}
+      <div id="process-panel" aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 40 }}>
+        <div style={{ width: isMobile ? "100%" : 400, display: "flex", flexDirection: "column", gap: 10 }}>
+          <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: isMobile ? "28px" : "34px", textTransform: "uppercase", fontWeight: 400 })}>{step + 1}. {title}</h3>
+          <p style={mono(12, { textTransform: "uppercase", lineHeight: "21.76px" })}>{tags.join(" / ")}</p>
+          <p style={sans(16, { lineHeight: "21.76px" })}>{copy}</p>
+        </div>
+        {/* Icon slot — animated drawings go here next. */}
+        <div style={{ width: isMobile ? "100%" : 306, flex: "none" }}><Placeholder h={194} style={{ borderRadius: 0 }} /></div>
+      </div>
+
+      {/* Prev / next. Dimmed and disabled at either end. */}
+      <div style={{ display: "flex", justifyContent: "center", gap: 22.5 }}>
+        {[["Previous step", -1, "arrow-prev"], ["Next step", 1, "arrow-next"]].map(([lbl, d, art]) => {
+          const off = step + d < 0 || step + d > last;
+          return (
+            <button key={lbl} type="button" aria-label={lbl} disabled={off} onClick={() => go(step + d)}
+              style={{ all: "unset", cursor: off ? "default" : "pointer", opacity: off ? 0.35 : 1, width: 50, height: 50, borderRadius: "50%", transition: "opacity 200ms ease" }}>
+              {/* The "next" artwork is the "prev" one mirrored in Figma, so flip it back here. */}
+              <img src={`/franksrooms/process/${art}.svg`} alt="" width={50} height={50} style={{ display: "block", transform: d > 0 ? "scaleX(-1)" : "none" }} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- On this page ---------- */
 const TOC = [
   ["tldr", "TL;DR"],
   ["brief", "The Brief"],
   ["methods", "How We Did It"],
+  ["process", "The Process"],
   ["study", "The Study"],
   ["results", "Results"],
 ];
@@ -765,8 +845,17 @@ export default function FranksroomsCaseStudy() {
           </div>
         </Band>
 
+        {/* The Process (replaces the old Analysis & Synthesis cards) */}
+        <Band id="process" bg={SAND} {...p} gap={32}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <H2 center isMobile={isMobile}>The Process</H2>
+            <p style={sans(18, { fontWeight: 700, lineHeight: "24.48px", textAlign: "center" })}>Click below to learn more about our process.</p>
+          </div>
+          <Process isMobile={isMobile} />
+        </Band>
+
         {/* The Study */}
-        <Band id="study" bg={SAND} {...p} gap={64}>
+        <Band id="study" bg={CREAM} {...p} gap={64}>
           <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <H2 center isMobile={isMobile}>The Study</H2>
@@ -795,27 +884,6 @@ export default function FranksroomsCaseStudy() {
             </div>
             <p style={sans(16, { fontWeight: 600, lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Many of our participants had once been Annie: new to the city, searching for a place to call home.</p>
             <p style={sans(16, { lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Participants included queer and female renters, several of whom had searched for roommates with these concerns in mind.</p>
-          </div>
-        </Band>
-
-        {/* Analysis & Synthesis */}
-        <Band bg={CREAM} {...p} gap={28}>
-          <H2 center isMobile={isMobile}>Analysis &amp; Synthesis</H2>
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 20 }}>
-            {[
-              ["Eye-tracking data", "We analyzed eye-tracking data, identifying patterns in gaze paths, moments of confusion and scrutiny."],
-              ["Qualitative interviews", "We reviewed recordings and transcripts for themes, then sorted our findings into an affinity map."],
-              ["Google Analytics", "We examined trends and behaviors in visitors to the site, looking where people landed and dropped."],
-              ["SUS - System Usability Scale", "We had our participants fill out a standardized questionnaire about overall usability."],
-            ].map(([k, v]) => (
-              <div key={k} style={{ border: `1px solid ${NAVY}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 24 }}>
-                <Placeholder h={154} />
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <h3 style={eyebrow()}>{k}</h3>
-                  <p style={sans(16, { lineHeight: "22px" })}>{v}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </Band>
 

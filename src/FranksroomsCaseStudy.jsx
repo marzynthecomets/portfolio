@@ -767,10 +767,10 @@ function Process({ isMobile }) {
 const TOC = [
   ["tldr", "TL;DR"],
   ["brief", "The Brief"],
-  ["methods", "How We Did It"],
+  ["methods", "Methods"],
   ["process", "The Process"],
-  ["study", "What We Learned"],
-  ["results", "Results"],
+  ["study", "Findings"],
+  ["results", "Design Recommendations"],
   ["conclusion", "Conclusion"],
 ];
 

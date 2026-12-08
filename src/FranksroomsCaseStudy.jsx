@@ -547,7 +547,7 @@ const PROCESS = [
   ["Frame the problem", ["Founder interview", "Business goals", "Google Analytics"],
     "We met with the founder to learn FranksRooms' goals, the intended user journey, and what current users were saying. Google Analytics showed us how people actually land on, use, and leave the site."],
   ["Plan the study", ["Task design", "Interview guide", "Screener", "10 participants"],
-    "We wrote tasks and interview questions around one question: how do people find a sublet that fits? We recruited 10 NYC renters, 4 male, 6 female, in their 20s to 30s, who had searched for housing before. Participants included queer and female renters, several of whom had searched for roommates with these concerns in mind."],
+    <>We wrote tasks and interview questions around one question: how do people find a sublet that fits? <b>We recruited 10 NYC renters, 4 male, 6 female, in their 20s to 30s, who had searched for housing before.</b></>],
   ["Test the site", ["Eye-tracking", "Retrospective think-aloud", "Interviews", "SUS"],
     "In Pratt's Usability Lab, participants worked through the tasks silently while Tobii tracked their gaze. Then we played back their recordings so they could walk us through what they were thinking, followed by an interview and a SUS survey."],
   ["Make sense of the data", ["Affinity mapping", "Gaze analysis", "Triangulation"],

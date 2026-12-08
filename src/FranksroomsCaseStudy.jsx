@@ -262,6 +262,30 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version, loop 
   );
 }
 
+// Annie's portrait: a short looping video cropped to a circle. Plays muted
+// while on screen and pauses when it leaves. With reduced motion it's just
+// the still first frame.
+function AnnieVideo({ size }) {
+  const ref = useRef(null);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reduced || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {});      // on screen: play
+      else v.pause();                                      // off screen: pause
+    }, { threshold: 0.35 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [reduced]);
+  const circle = { width: size, height: size, flex: "none", borderRadius: "50%", objectFit: "cover", display: "block", border: `0.5px solid ${NAVY}`, boxSizing: "border-box" };
+  if (reduced) return <img src="/franksrooms/annie/annie-poster.webp" alt="Illustration of Annie waving" width={size} height={size} style={circle} />;
+  return (
+    <video ref={ref} src="/franksrooms/annie/annie.mp4" poster="/franksrooms/annie/annie-poster.webp"
+      muted loop playsInline preload="metadata" aria-label="Illustration of Annie waving" style={circle} />
+  );
+}
+
 // Study videos play muted on a loop while on screen. With reduced motion they
 // stay on the still frame and get standard controls instead.
 function StudyVideo({ src, poster, alt }) {
@@ -887,7 +911,7 @@ export default function FranksroomsCaseStudy() {
                 </div>
                 <p style={sans(12, { fontStyle: "italic", color: "#595859" })}>*Annie is a persona for storytelling purposes.</p>
               </div>
-              <Placeholder h={isMobile ? 180 : 286} round />
+              <AnnieVideo size={isMobile ? 180 : 286} />
             </div>
           </div>
           <Tasks isMobile={isMobile} />

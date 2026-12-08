@@ -994,6 +994,23 @@ export default function FranksroomsCaseStudy() {
             </div>
           </div>
           <Tasks isMobile={isMobile} />
+          {/* Findings summary: wraps up the journey before the redesigns. Numbers match the scenario badges above. */}
+          <div style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "36px 48px", display: "flex", flexDirection: "column", gap: 18 }}>
+            <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: 1.2, textWrap: "balance" })}>The usability issue findings</h3>
+            <p style={sans(isMobile ? 17 : 20, { lineHeight: "28px" })}>While Annie uses the site, she runs into issues with</p>
+            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
+              {[
+                "Not being able to confidently use the search and filter tools, and not being able to trust the results.",
+                "Not finding the location information she cares about easily.",
+                "Not knowing if the lister or future potential roommates are a good fit for her, her lifestyle, and her values.",
+              ].map((t, k) => (
+                <li key={k} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+                  <span aria-hidden="true" style={{ width: 28, height: 28, flex: "none", borderRadius: "50%", background: NAVY, color: LIME, display: "grid", placeItems: "center", fontFamily: F.sans, fontWeight: 700, fontSize: 14, marginTop: 1 }}>{k + 1}</span>
+                  <span style={sans(isMobile ? 17 : 20, { lineHeight: "28px", textWrap: "pretty" })}>{t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </Band>
 
         {/* Finding 1: redesign up front, research tucked underneath */}

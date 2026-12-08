@@ -276,8 +276,9 @@ def p5(a):
     return svg("".join(o))
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for n, fn in enumerate((p1, p2, p3, p4, p5), 1):
+if __name__ == "__main__":
+  OUT.mkdir(parents=True, exist_ok=True)
+  for n, fn in enumerate((p1, p2, p3, p4, p5), 1):
     (OUT / f"p{n}.svg").write_text(fn(Art(True)))
     (OUT / f"p{n}-static.svg").write_text(fn(Art(False)))
-print("wrote", OUT)
+  print("wrote", OUT)

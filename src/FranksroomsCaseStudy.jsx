@@ -287,6 +287,14 @@ function AnnieVideo({ size }) {
   );
 }
 
+// A drawing that plays when it scrolls into view and replays every 7s while it
+// stays there (TL;DR + deliverable cards). Reduced motion: the finished frame.
+function LoopArt({ base, w, h }) {
+  const ref = useRef(null);
+  const shown = useInView(ref, 0.4);
+  return <div ref={ref}><ReplayArt base={base} w={w} h={h} maxWidth="100%" active={shown} delay={300} loop={7000} /></div>;
+}
+
 // Study videos play muted on a loop while on screen. With reduced motion they
 // stay on the still frame and get standard controls instead.
 function StudyVideo({ src, poster, alt }) {
@@ -874,7 +882,7 @@ export default function FranksroomsCaseStudy() {
       {/* Hero */}
       <header style={{ background: NAVY, padding: isMobile ? "36px 20px" : "47px 132px", display: "flex", flexDirection: "column", gap: 14, textAlign: "center" }}>
         <h1 style={sans(isMobile ? 32 : 49, { color: "#fff", lineHeight: 1.14, letterSpacing: isMobile ? "0.6px" : "1.47px", textWrap: "balance", maxWidth: 1016, margin: "0 auto" })}>
-          Like what you see? Using eye-tracking to optimize FranksRoom, a sublet platform.
+          Like what you see? Using eye-tracking to optimize FranksRooms, a sublet platform.
         </h1>
         <p style={mono(isMobile ? 14 : 18, { color: LIME, letterSpacing: isMobile ? "1.6px" : "2.34px", lineHeight: "23.4px" })}>
           Helping current and future New Yorkers find sublets that fit their needs.
@@ -929,7 +937,7 @@ export default function FranksroomsCaseStudy() {
                 ["How", "04-how", "", <>Moderated in-person lab testing of the site with eye-tracking and interviews. Additional analysis of Google Analytics data.</>],
               ].map(([k, art, , v]) => (
                 <div key={k} style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 24 }}>
-                  <img src={`/franksrooms/tldr/${art}.svg`} alt="" width={344} height={154} style={{ width: "100%", height: "auto", display: "block" }} />
+                  <LoopArt base={`/franksrooms/tldr/${art}`} w={344} h={154} />
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     <h3 style={eyebrow()}>{k}</h3>
                     <div style={sans(16, { lineHeight: "22px" })}>{v}</div>
@@ -938,13 +946,12 @@ export default function FranksroomsCaseStudy() {
               ))}
             </div>
             <div style={{ background: LIME50, borderRadius: 12, padding: isMobile ? "24px 20px" : "33px 32px", display: "flex", flexDirection: "column", gap: 20, marginTop: 20 }}>
-              <h3 style={eyebrow()}>What we found</h3>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, auto)", justifyContent: "space-between", gap: isMobile ? 20 : 0 }}>
+              <h3 style={eyebrow()}>The project</h3>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, auto)", justifyContent: "space-around", gap: isMobile ? 20 : 0 }}>
                 {[
-                  ["9/10", "had difficulty with search & filtering"],
-                  ["8/10", "struggled with location & map"],
-                  ["7/10", "couldn't find who listings were open to"],
-                  ["6/10", "found listing pages incomplete or hard to scan"],
+                  ["15", "week sprint"],
+                  ["10", "testers & interviews"],
+                  ["3", "pages redesigned"],
                 ].map(([n, t], k) => (
                   <li key={n} style={{ display: "flex", gap: isMobile ? 0 : 34, alignItems: "stretch" }}>
                     {!isMobile && k > 0 && <span aria-hidden="true" style={{ width: 1, background: NAVY, opacity: 0.6, flex: "none" }} />}
@@ -958,11 +965,19 @@ export default function FranksroomsCaseStudy() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
               <h3 style={eyebrow()}>What we delivered</h3>
-              <p style={sans(18, { lineHeight: "24.48px" })}>
-                A report breaking down our findings and our research-backed design recommendations.
-                <br />Annotated design files with implementation considerations.
-                <br />Success metric planning for future A/B testing.
-              </p>
+              {/* Three cards, each with a looping icon (scripts/franksrooms_tldr.py) */}
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 20 }}>
+                {[
+                  ["d1-report", "A report breaking down our findings and our research-backed design recommendations."],
+                  ["d2-annotated", "Annotated design files with implementation considerations."],
+                  ["d3-metrics", "Success metric planning for future A/B testing."],
+                ].map(([art, t]) => (
+                  <li key={art} style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
+                    <LoopArt base={`/franksrooms/tldr/${art}`} w={344} h={154} />
+                    <p style={sans(16, { lineHeight: "22px", textWrap: "pretty" })}>{t}</p>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </Band>

@@ -194,7 +194,9 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
 //     drawing starts as its card slides in.
 //   version (optional): any value that changes whenever the parent wants a
 //     brand-new copy (the Process stepper bumps it on every step change).
-function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version }) {
+//   loop (optional, ms, outside-control mode): while active, start a fresh
+//     play every `loop` ms, so the drawing keeps re-telling its little story.
+function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version, loop }) {
   const ref = useRef(null);                       // the wrapper we watch
   const reduced = usePrefersReducedMotion();      // user's motion setting
   const [play, setPlay] = useState(0);            // 0 = not showing; 1, 2, 3… = which viewing this is
@@ -204,9 +206,14 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version }) {
   useEffect(() => {
     if (!controlled || reduced) return undefined;
     if (!active) { setPlay(0); return undefined; }           // parent says hidden: reset
-    const id = setTimeout(() => { plays.current += 1; setPlay(plays.current); }, delay);
-    return () => clearTimeout(id);                           // hidden again before it started: cancel
-  }, [controlled, active, delay, reduced]);
+    const replay = () => { plays.current += 1; setPlay(plays.current); };
+    let every;
+    const id = setTimeout(() => {
+      replay();                                                 // first play after `delay`
+      if (loop) every = setInterval(replay, loop);              // then again every `loop` ms
+    }, delay);
+    return () => { clearTimeout(id); clearInterval(every); };   // hidden (or unmounted): stop
+  }, [controlled, active, delay, reduced, loop]);
   // Self-watching mode: play when 40% on screen, reset when fully off screen.
   useEffect(() => {
     if (controlled) return undefined;
@@ -484,7 +491,9 @@ function ScenarioRow({ k, s, isMobile, last }) {
     <div style={{ flex: 1, minWidth: 0, background: LIME50, border: `0.5px solid ${NAVY}`, borderRadius: 16, padding: isMobile ? 18.7 : 28,
                   display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 18 : 40, boxSizing: "border-box", ...rise(shown, 0) }}>
       <div style={{ width: isMobile ? "100%" : ART_W, flex: "none" }}>
-        <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={250} />
+        {/* Starts once the card has settled, then replays every 7s while on screen,
+            so it's still moving when you look up from reading. */}
+        <ReplayArt base={SCEN_ART[k]} w={217} h={117} maxWidth="100%" active={shown} delay={700} loop={7000} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 14 }}>
         <h3 style={mono(isMobile ? 16 : 24, { letterSpacing: isMobile ? "2px" : "3px", lineHeight: 1.2, textTransform: "uppercase", fontWeight: 500 })}>{SCEN_TITLES[k]}</h3>

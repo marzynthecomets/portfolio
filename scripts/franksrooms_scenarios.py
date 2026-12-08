@@ -33,7 +33,10 @@ def line(w=2, fill="none"):
 
 def svg(body):
     """Wrap a drawing: milk background so lime reads on the lime-50 card."""
+    # non-scaling-stroke: when the card shows the drawing bigger than 217px, the
+    # shapes grow but lines stay their drawn weight (matching the process icons).
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+            '<style>*{vector-effect:non-scaling-stroke}</style>'
             f'<rect width="{W}" height="{H}" rx="6" fill="{MILK}"/>{body}</svg>')
 
 

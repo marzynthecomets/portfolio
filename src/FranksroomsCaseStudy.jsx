@@ -233,34 +233,55 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version, loop 
     io.observe(el);
     return () => io.disconnect();
   }, [reduced, controlled]);
-  // The ?play= number makes each viewing a brand-new image, so the browser
-  // restarts the animation instead of reusing the one that already finished.
-  const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}${version != null ? `&v=${version}` : ""}` : null;
-  // Crossfade between plays: the new copy fades in once it has loaded while the
-  // previous one (usually its finished frame) fades out underneath, instead of
-  // cutting straight from "done" to "blank start".
-  const [prev, setPrev] = useState(null);         // the copy we're fading away from
-  const [ready, setReady] = useState(null);       // the src that has finished loading
-  const last = useRef(null);
+  // How a new play starts, without flashing:
+  //  1. The SVG's text is fetched once and kept in memory (svgText cache below).
+  //  2. Each play gets its own blob: URL made from that text, which the browser
+  //     treats as a brand-new image, so its animation starts from the top. No
+  //     network request, so it appears instantly.
+  //  3. If a finished drawing is on screen, it fades out first (OUT ms), and
+  //     only then is the fresh copy swapped in (its first frame is near-empty).
+  const [shownSrc, setShownSrc] = useState(null);   // what the <img> is showing
+  const [fading, setFading] = useState(false);      // current copy is fading out
+  const current = useRef(null);                     // the blob: URL on screen (to free it later)
   useEffect(() => {
-    if (src === last.current) return undefined;
-    setPrev(last.current);                         // keep the old one on screen for the fade
-    last.current = src;
-    const id = setTimeout(() => setPrev(null), 900);   // drop it once the fade is surely done
-    const safety = setTimeout(() => setReady(src), 600); // in case a cached image never fires onLoad
-    return () => { clearTimeout(id); clearTimeout(safety); };
-  }, [src]);
-  const fade = "opacity 450ms ease";
-  const layer = { gridArea: "1 / 1", width: "100%", height: "auto", display: "block" };
+    if (reduced) { setShownSrc(`${base}-static.svg`); return undefined; }
+    if (!play) {                                    // hidden: clear right away (it's off screen)
+      setShownSrc(null); setFading(false);
+      if (current.current) { URL.revokeObjectURL(current.current); current.current = null; }
+      return undefined;
+    }
+    let cancelled = false, timer;
+    svgText(`${base}.svg`).then((text) => {
+      if (cancelled) return;
+      const swap = () => {
+        const url = text ? URL.createObjectURL(new Blob([text], { type: "image/svg+xml" })) : `${base}.svg?play=${play}${version != null ? `&v=${version}` : ""}`;
+        if (current.current) URL.revokeObjectURL(current.current);
+        current.current = text ? url : null;
+        setShownSrc(url); setFading(false);
+      };
+      if (current.current || shownSrc) { setFading(true); timer = setTimeout(swap, OUT); }   // fade the old one out first
+      else swap();                                                                    // nothing showing yet: start now
+    });
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play, version, base, reduced]);
+  useEffect(() => () => { if (current.current) URL.revokeObjectURL(current.current); }, []);   // free on unmount
   return (
     // aspectRatio holds the space open while there's no image, so nothing jumps.
-    // Both copies sit in the same grid cell, one over the other.
-    <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto", display: "grid" }}>
-      {prev && <img key={prev} src={prev} alt="" width={w} height={h} style={{ ...layer, opacity: ready === src ? 0 : 1, transition: fade }} />}
-      {src && <img key={src} src={src} alt="" width={w} height={h} onLoad={() => setReady(src)}
-        style={{ ...layer, opacity: ready === src || reduced ? 1 : 0, transition: fade }} />}
+    <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto" }}>
+      {shownSrc && <img key={shownSrc} src={shownSrc} alt="" width={w} height={h}
+        style={{ width: "100%", height: "auto", display: "block", opacity: fading ? 0 : 1, transition: fading ? `opacity ${OUT}ms ease` : "none" }} />}
     </div>
   );
+}
+
+// Fade-out time before a drawing restarts, and a cache of each SVG's text
+// (fetched once per file; null if the fetch fails, which falls back to a URL).
+const OUT = 350;
+const SVG_CACHE = new Map();
+function svgText(url) {
+  if (!SVG_CACHE.has(url)) SVG_CACHE.set(url, fetch(url).then((r) => (r.ok ? r.text() : null)).catch(() => null));
+  return SVG_CACHE.get(url);
 }
 
 // Annie's portrait: a short looping video cropped to a circle. Plays muted

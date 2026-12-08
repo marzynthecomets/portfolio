@@ -192,7 +192,9 @@ function Evidence({ title, children, quotes = [], quoteFirst, media, isMobile })
 //     drawing watching the scroll itself. Plays `delay` ms after active turns
 //     true; resets when it turns false. Used by the scenario cards so each
 //     drawing starts as its card slides in.
-function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0 }) {
+//   version (optional): any value that changes whenever the parent wants a
+//     brand-new copy (the Process stepper bumps it on every step change).
+function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version }) {
   const ref = useRef(null);                       // the wrapper we watch
   const reduced = usePrefersReducedMotion();      // user's motion setting
   const [play, setPlay] = useState(0);            // 0 = not showing; 1, 2, 3… = which viewing this is
@@ -225,7 +227,7 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0 }) {
   }, [reduced, controlled]);
   // The ?play= number makes each viewing a brand-new image, so the browser
   // restarts the animation instead of reusing the one that already finished.
-  const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}` : null;
+  const src = reduced ? `${base}-static.svg` : play ? `${base}.svg?play=${play}${version != null ? `&v=${version}` : ""}` : null;
   return (
     // aspectRatio holds the space open while there's no image, so nothing jumps.
     <div ref={ref} style={{ width: "100%", maxWidth, aspectRatio: `${w} / ${h}`, margin: "0 auto" }}>
@@ -558,8 +560,14 @@ const PROCESS_LABEL_W = [116, 107, 101, 158, 105];
 
 function Process({ isMobile }) {
   const [step, setStep] = useState(0);                       // which step is open (0–4)
+  const [visit, setVisit] = useState(0);                     // bumps on every change, so the icon replays
+  const panelRef = useRef(null);
+  const inView = useInView(panelRef, 0.35);                  // only animate while the card is on screen
   const last = PROCESS.length - 1;
-  const go = (k) => setStep(Math.max(0, Math.min(last, k))); // clamp to the first/last step
+  const go = (k) => {                                        // clamp to the first/last step
+    const next = Math.max(0, Math.min(last, k));
+    if (next !== step) { setStep(next); setVisit((v) => v + 1); }
+  };
   const dot = isMobile ? 36 : 57;                            // circle size
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
@@ -590,7 +598,7 @@ function Process({ isMobile }) {
       </div>
 
       {/* The open step. aria-live reads the new step out when it changes. */}
-      <div id="process-panel" aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 40 }}>
+      <div id="process-panel" ref={panelRef} aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 40 }}>
         {/* All five steps' text sits stacked in the same grid cell, with only the
             current one visible. The cell is as tall as the longest step, so the
             card keeps one height and nothing below it jumps when you switch. */}
@@ -604,8 +612,11 @@ function Process({ isMobile }) {
             </div>
           ))}
         </div>
-        {/* Icon slot — animated drawings go here next. */}
-        <div style={{ width: isMobile ? "100%" : 306, flex: "none" }}><Placeholder h={194} style={{ borderRadius: 0 }} /></div>
+        {/* The step's icon (scripts/franksrooms_process.py). key={step} swaps in a new
+            one per step; it plays when the card is on screen and again on every change. */}
+        <div style={{ width: isMobile ? "100%" : 306, flex: "none" }}>
+          <ReplayArt key={step} base={`/franksrooms/process/p${step + 1}`} w={306} h={194} maxWidth="100%" active={inView} version={visit} />
+        </div>
       </div>
 
       {/* Prev / next. Dimmed and disabled at either end. */}

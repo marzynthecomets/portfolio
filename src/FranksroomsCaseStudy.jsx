@@ -592,6 +592,12 @@ const rise = (shown, step) => ({
 // left, header + story on the right. A numbered rail runs down the left side.
 const SCEN_ART = ["/franksrooms/scenarios/s1", "/franksrooms/scenarios/s2", "/franksrooms/scenarios/s3"];
 const SCEN_TITLES = ["The search", "The neighborhood", "The fit"];   // card headers (shown uppercase)
+// The usability issue each scenario ran into (shown as a flag inside its card).
+const SCEN_ISSUES = [
+  "Not being able to confidently use the search and filter tools, and not being able to trust the results.",
+  "Not finding the location information she cares about easily.",
+  "Not knowing if the lister or future potential roommates are a good fit for her, her lifestyle, and her values.",
+];
 
 function Tasks({ isMobile }) {
   return (
@@ -618,6 +624,17 @@ function ScenarioRow({ k, s, isMobile, last }) {
       <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 14 }}>
         <h3 style={mono(isMobile ? 16 : 24, { letterSpacing: isMobile ? "2px" : "3px", lineHeight: 1.2, textTransform: "uppercase", fontWeight: 500 })}>{SCEN_TITLES[k]}</h3>
         <p style={sans(isMobile ? 15 : 20, { fontStyle: "italic", lineHeight: isMobile ? "20.35px" : "29px", textWrap: "pretty" })}>{s}</p>
+        {/* The usability issue, flagged: a white tab with a little flag icon. */}
+        <div style={{ marginTop: 4, background: "#FFFFFF", border: `0.5px solid ${NAVY}`, borderRadius: 10, padding: isMobile ? "10px 12px" : "12px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
+          <p style={mono(isMobile ? 12 : 13, { letterSpacing: "1.6px", fontWeight: 500, display: "flex", alignItems: "center", gap: 8, color: "#2514BA" })}>  {/* accent blue */}
+            <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" style={{ flex: "none" }}>
+              <path d="M2 15V1.5" stroke={NAVY} strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M2.6 2h9l-2.2 3.2 2.2 3.3h-9z" fill={LIME} stroke={NAVY} strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
+            The usability issue
+          </p>
+          <p style={sans(isMobile ? 15 : 17, { lineHeight: isMobile ? "21px" : "24px", textWrap: "pretty" })}>{SCEN_ISSUES[k]}</p>
+        </div>
       </div>
     </div>
   );
@@ -994,23 +1011,6 @@ export default function FranksroomsCaseStudy() {
             </div>
           </div>
           <Tasks isMobile={isMobile} />
-          {/* Findings summary: wraps up the journey before the redesigns. Numbers match the scenario badges above. */}
-          <div style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "36px 48px", display: "flex", flexDirection: "column", gap: 18 }}>
-            <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: 1.2, textWrap: "balance" })}>The usability issue findings</h3>
-            <p style={sans(isMobile ? 17 : 20, { lineHeight: "28px" })}>While Annie uses the site, she runs into issues with</p>
-            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
-              {[
-                "Not being able to confidently use the search and filter tools, and not being able to trust the results.",
-                "Not finding the location information she cares about easily.",
-                "Not knowing if the lister or future potential roommates are a good fit for her, her lifestyle, and her values.",
-              ].map((t, k) => (
-                <li key={k} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                  <span aria-hidden="true" style={{ width: 28, height: 28, flex: "none", borderRadius: "50%", background: NAVY, color: LIME, display: "grid", placeItems: "center", fontFamily: F.sans, fontWeight: 700, fontSize: 14, marginTop: 1 }}>{k + 1}</span>
-                  <span style={sans(isMobile ? 17 : 20, { lineHeight: "28px", textWrap: "pretty" })}>{t}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
         </Band>
 
         {/* Finding 1: redesign up front, research tucked underneath */}

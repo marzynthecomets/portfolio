@@ -546,8 +546,8 @@ function MobilePair({ k, s, t, scen, task, badge }) {
 const PROCESS = [
   ["Frame the problem", ["Founder interview", "Business goals", "Google Analytics"],
     "We met with the founder to learn FranksRooms' goals, the intended user journey, and what current users were saying. Google Analytics showed us how people actually land on, use, and leave the site."],
-  ["Plan the study", ["Task design", "Interview guide", "Screener"],
-    "We wrote tasks and interview questions around one question: how do people find a sublet that fits? We recruited 10 NYC renters, ages 18–30, who had searched for housing before."],
+  ["Plan the study", ["Task design", "Interview guide", "Screener", "10 participants"],
+    "We wrote tasks and interview questions around one question: how do people find a sublet that fits? We recruited 10 NYC renters, ages 18–30, who had searched for housing before, including queer and female renters who'd looked for roommates with those concerns in mind."],
   ["Test the site", ["Eye-tracking", "Retrospective think-aloud", "Interviews", "SUS"],
     "In Pratt's Usability Lab, participants worked through the tasks silently while Tobii tracked their gaze. Then we played back their recordings so they could walk us through what they were thinking, followed by an interview and a SUS survey."],
   ["Make sense of the data", ["Affinity mapping", "Gaze analysis", "Triangulation"],
@@ -606,7 +606,7 @@ function Process({ isMobile }) {
           {PROCESS.map(([t, tg, c], k) => (
             <div key={k} aria-hidden={k !== step} style={{ gridArea: "1 / 1", display: "flex", flexDirection: "column", gap: 10, visibility: k === step ? "visible" : "hidden" }}>
               <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: isMobile ? "28px" : "34px", textTransform: "uppercase", fontWeight: 400, textWrap: "balance" })}>{k + 1}. {t}</h3>
-              <p style={mono(12, { textTransform: "uppercase", lineHeight: "21.76px", textWrap: "balance" })}>{tg.join(" / ")}</p>
+              <p style={mono(12, { textTransform: "uppercase", lineHeight: "21.76px", textWrap: "balance" })}>{tg.join("\u00a0/ ")}</p>
               {/* "pretty" stops a single word from ending up alone on the last line. */}
               <p style={sans(16, { lineHeight: "21.76px", textWrap: "pretty" })}>{c}</p>
             </div>
@@ -892,17 +892,6 @@ export default function FranksroomsCaseStudy() {
             </div>
           </div>
           <Tasks isMobile={isMobile} />
-          <div style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 40px", display: "flex", flexDirection: "column", gap: 20, alignItems: "center", textAlign: "center" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <h3 style={mono(20, { letterSpacing: "2px", lineHeight: "24.8px" })}>Who we gave the tasks to</h3>
-              <p style={mono(isMobile ? 13 : 16, { lineHeight: "21.76px" })}>10 participants · 4 male, 6 female · 20s–30s · NYC metro</p>
-            </div>
-            <div style={{ display: "flex", gap: isMobile ? 8 : 16, flexWrap: "wrap", justifyContent: "center" }}>
-              {Array.from({ length: 10 }, (_, k) => <Placeholder key={k} h={54} style={{ width: isMobile ? 44 : 58, borderRadius: 0 }} />)}
-            </div>
-            <p style={sans(16, { fontWeight: 600, lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Many of our participants had once been Annie: new to the city, searching for a place to call home.</p>
-            <p style={sans(16, { lineHeight: "21.76px", maxWidth: 555, textWrap: "balance" })}>Participants included queer and female renters, several of whom had searched for roommates with these concerns in mind.</p>
-          </div>
         </Band>
 
         {/* Finding 1 */}

@@ -347,7 +347,7 @@ function Media({ src, video, alt, w, h, inset, isMobile }) {
 // The research behind it (issue, stats, evidence) stays folded away under an
 // "Expand to see research" button, with a "Close research" button inside it.
 //   dark: navy band (true) or lime-50 band (false); researchBg: research band color
-function DesignSection({ n, id, researchBg, title, intro, issue, insight, reel, children, isMobile, wide }) {
+function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, reel, children, isMobile, wide }) {
   const [open, setOpen] = useState(false);
   const reduced = usePrefersReducedMotion();
   const openBtn = useRef(null);                    // the "Expand" button (focus returns here on close)
@@ -387,7 +387,14 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, reel, 
   return (
     <>
       <Band id={id} bg={NAVY} design isMobile={isMobile} wide={wide} gap={40}>
-        <FindingIntro title={title} issue={issue} insight={insight} isMobile={isMobile}>{intro}</FindingIntro>
+        <FindingIntro title={title} issue={issue} img={img} isMobile={isMobile}>{intro}</FindingIntro>
+        {/* The insight, set as the reel's header + subhead: what the redesign below sets out to do. */}
+        {insight && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center", marginTop: isMobile ? 8 : 24 }}>
+            <h3 style={mono(isMobile ? 16 : 18, { letterSpacing: "2px", fontWeight: 500, color: LIME })}>The insight</h3>
+            <p style={sans(isMobile ? 22 : 30, { lineHeight: 1.3, color: "#FFFFFF", maxWidth: 820, textWrap: "balance" })}>{insight}</p>
+          </div>
+        )}
         <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark />
         <div style={{ display: "flex", justifyContent: "center" }}>
           <button ref={openBtn} type="button" aria-expanded={open} aria-controls={panelId} onClick={open ? hide : show} style={pill(true)}>
@@ -420,15 +427,18 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, reel, 
 
 // Top of a design section: Annie's picture, a "Fixing: …" header, her story,
 // and the issue it addresses. Colors are for the navy band it sits on.
-function FindingIntro({ title, children, issue, insight, isMobile, id }) {
+function FindingIntro({ title, children, issue, img, isMobile, id }) {
   return (
     <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 20 : 70 }}>
-      <Placeholder h={isMobile ? 140 : 260} round />
+      {/* Annie in this moment (a circle), or a placeholder until her picture is ready */}
+      {img
+        ? <img src={img} alt="" width={260} height={260} style={{ width: isMobile ? 140 : 260, height: isMobile ? 140 : 260, flex: "none", borderRadius: "50%", objectFit: "cover", display: "block" }} />
+        : <Placeholder h={isMobile ? 140 : 260} round />}
       <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
         <h2 id={id} style={mono(isMobile ? 24 : 30, { letterSpacing: "2px", lineHeight: 1.25, color: LIME, textWrap: "balance" })}>{title}</h2>
         <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", textWrap: "pretty", color: "#FFFFFF" })}>{children}</p>
         {/* "The issue" and "The insight": small labelled blocks with a lime bar on the left */}
-        {[["The issue", issue], ["The insight", insight]].filter(([, txt]) => txt).map(([label, txt]) => (
+        {[["The issue", issue]].filter(([, txt]) => txt).map(([label, txt]) => (
           <div key={label} style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6, paddingLeft: 16, borderLeft: `2px solid ${LIME}` }}>
             <h3 style={mono(16, { letterSpacing: "1.8px", fontWeight: 500, color: LIME })}>{label}</h3>
             <p style={sans(isMobile ? 16 : 18, { lineHeight: "26px", textWrap: "pretty", color: "#FFFFFF" })}>{txt}</p>
@@ -1016,6 +1026,7 @@ export default function FranksroomsCaseStudy() {
         {/* Finding 1: redesign up front, research tucked underneath */}
         <DesignSection n={1} id="results" researchBg={SAND} reel={SEARCH_REEL} {...p}
           title="Fixing: The search"
+          img="/franksrooms/annie/annie-search.webp"
           issue={"Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust. They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself. The small type on the search page and lack of highly visible filters also meant search criteria got lost visually during the search."}
           insight={"It's not enough to debug faulty search and filter, we have to guide the user's eyes through the site and help them with cues to quickly establish if a listing fits their needs."}
           intro={<>Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…</>}

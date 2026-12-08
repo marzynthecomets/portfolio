@@ -81,8 +81,27 @@ export function useIsMobile() {
   return m;
 }
 
+// A page-wide "Pause animations" switch (WCAG 2.2.2). Anything that already
+// respects reduced motion respects this too, because the hook below returns
+// true when either the system setting is on or the switch is.
+const motionPause = { on: false, subs: new Set() };
+export function setMotionPaused(on) {
+  motionPause.on = on;
+  motionPause.subs.forEach((f) => f(on));
+}
+export function useMotionPaused() {
+  const [on, setOn] = useState(motionPause.on);
+  useEffect(() => {
+    motionPause.subs.add(setOn);
+    setOn(motionPause.on);
+    return () => motionPause.subs.delete(setOn);
+  }, []);
+  return on;
+}
+
 export function usePrefersReducedMotion() {
   const [r, setR] = useState(false);
+  const paused = useMotionPaused();
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => setR(mq.matches);
@@ -90,7 +109,7 @@ export function usePrefersReducedMotion() {
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-  return r;
+  return r || paused;
 }
 
 // Renders children at a fixed design size and scales them down to fit the

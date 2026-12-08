@@ -714,7 +714,7 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
         </p>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, rowGap: 12, flex: "0 0 auto", flexWrap: "wrap", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: 5 }}>
+          <div style={{ display: "flex", gap: 0 }}>
             {beats.map((b, n) => (
               <button
                 key={n}
@@ -725,8 +725,8 @@ export default function BeforeAfterReel({ reel, frames, isMobile, aspect, dark =
                 style={{
                   appearance: "none",
                   border: 0,
-                  padding: 6,
-                  margin: -3,
+                  padding: 8,            // 8px dot + 8px each side = 24px tap target (WCAG 2.5.8)
+                  margin: 0,
                   background: "transparent",
                   cursor: "pointer",
                 }}

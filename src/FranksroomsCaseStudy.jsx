@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import SiteNav from "./SiteNav.jsx";
 import BeforeAfterReel from "./BeforeAfterReel.jsx";
-import { C, F, DM_SANS_OPSZ, useIsMobile, usePrefersReducedMotion } from "./tnsShared.jsx";
+import { C, F, DM_SANS_OPSZ, useIsMobile, usePrefersReducedMotion, useMotionPaused, setMotionPaused } from "./tnsShared.jsx";
 import { FRAMES, SEARCH_REEL, LOCATION_REEL, WELCOME_REEL } from "./franksroomsReels.js";
 
 // FranksRooms usability case study.
@@ -211,7 +211,8 @@ function ReplayArt({ base, w, h, maxWidth = w, active, delay = 0, version, loop 
     let every;
     const id = setTimeout(() => {
       replay();                                                 // first play after `delay`
-      if (loop) every = setInterval(replay, loop);              // then again every `loop` ms
+      let n = 1;                                                // then again every `loop` ms, 3 plays max
+      if (loop) every = setInterval(() => { replay(); n += 1; if (n >= 3) clearInterval(every); }, loop);
     }, delay);
     return () => { clearTimeout(id); clearInterval(every); };   // hidden (or unmounted): stop
   }, [controlled, active, delay, reduced, loop]);
@@ -323,6 +324,7 @@ function StudyVideo({ src, poster, alt }) {
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
     const v = ref.current;
+    if (v && reduced) v.pause();                  // reduced motion or "Pause animations": stop it now
     if (!v || reduced || typeof IntersectionObserver === "undefined") return undefined;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) v.play().catch(() => {});
@@ -376,7 +378,7 @@ function Media({ src, video, alt, w, h, inset, isMobile }) {
 // The research behind it (issue, stats, evidence) stays folded away under an
 // "Expand to see research" button, with a "Close research" button inside it.
 //   dark: navy band (true) or lime-50 band (false); researchBg: research band color
-function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, reel, children, isMobile, wide }) {
+function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, imgAlt, reel, children, isMobile, wide }) {
   const [open, setOpen] = useState(false);
   const reduced = usePrefersReducedMotion();
   const openBtn = useRef(null);                    // the "Expand" button (focus returns here on close)
@@ -416,7 +418,7 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, r
   return (
     <>
       <Band id={id} bg={NAVY} design isMobile={isMobile} wide={wide} gap={40}>
-        <FindingIntro title={title} issue={issue} img={img} isMobile={isMobile}>{intro}</FindingIntro>
+        <FindingIntro title={title} issue={issue} img={img} imgAlt={imgAlt} isMobile={isMobile}>{intro}</FindingIntro>
         {/* The insight, set as the reel's header + subhead: what the redesign below sets out to do. */}
         {insight && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center", marginTop: isMobile ? 8 : 24 }}>
@@ -456,12 +458,12 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, r
 
 // Top of a design section: Annie's picture, a "Fixing: …" header, her story,
 // and the issue it addresses. Colors are for the navy band it sits on.
-function FindingIntro({ title, children, issue, img, isMobile, id }) {
+function FindingIntro({ title, children, issue, img, imgAlt, isMobile, id }) {
   return (
     <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", gap: isMobile ? 20 : 70 }}>
       {/* Annie in this moment (a circle), or a placeholder until her picture is ready */}
       {img
-        ? <img src={img} alt="" width={260} height={260} style={{ width: isMobile ? 140 : 260, height: isMobile ? 140 : 260, flex: "none", borderRadius: "50%", objectFit: "cover", display: "block" }} />
+        ? <img src={img} alt={imgAlt || ""} width={260} height={260} style={{ width: isMobile ? 140 : 260, height: isMobile ? 140 : 260, flex: "none", borderRadius: "50%", objectFit: "cover", display: "block" }} />
         : <Placeholder h={isMobile ? 140 : 260} round />}
       <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
         <h2 id={id} style={mono(isMobile ? 24 : 30, { letterSpacing: "2px", lineHeight: 1.25, color: LIME, textWrap: "balance" })}>{title}</h2>
@@ -852,6 +854,24 @@ function useOverDark(ref, count) {
   return dark;
 }
 
+// "Pause animations" switch: stops every looping drawing, video and reel on
+// the page (they show their still frame instead). Lives in the side menu, and
+// at the top of the TL;DR on phones.
+function PauseToggle({ dark }) {
+  const paused = useMotionPaused();
+  const ink = dark ? "#FFFFFF" : NAVY;
+  return (
+    <button type="button" aria-pressed={paused} onClick={() => setMotionPaused(!paused)}
+      style={{ all: "unset", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 12px", border: `1px solid ${ink}`, borderRadius: 999,
+               fontFamily: F.mono, fontSize: 12, letterSpacing: "1.4px", textTransform: "uppercase", color: ink, transition: "color 200ms ease, border-color 200ms ease" }}>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        {paused ? <path d="M3 1.5 L10.5 6 L3 10.5 Z" fill="currentColor" /> : <><rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor" /><rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor" /></>}
+      </svg>
+      {paused ? "Play animations" : "Pause animations"}
+    </button>
+  );
+}
+
 function Rail({ active, onJump }) {
   const ref = useRef(null);
   const dark = useOverDark(ref, TOC.length + 1);
@@ -878,6 +898,7 @@ function Rail({ active, onJump }) {
           </a>
         );
       })}
+      <div style={{ marginTop: 16 }}><PauseToggle dark={dark[TOC.length]} /></div>
     </nav>
   );
 }
@@ -897,7 +918,9 @@ export default function FranksroomsCaseStudy() {
   return (
     <main style={{ background: CREAM, width: "100%", overflowX: "clip", minHeight: "100vh" }}>
       {/* A lime line between navy design sections that sit back to back. */}
-      <style>{`section[data-design] + section[data-design] { border-top: 1px solid ${LIME}; }`}</style>
+      <style>{`section[data-design] + section[data-design] { border-top: 1px solid ${LIME}; }
+        /* Keyboard focus ring: lime ring with a navy halo, visible on light and navy bands alike. */
+        main button:focus-visible, main a:focus-visible { outline: 3px solid ${LIME} !important; outline-offset: 2px !important; box-shadow: 0 0 0 7px ${NAVY} !important; border-radius: 999px; }`}</style>
       <SiteNav isMobile={isMobile} current="franksrooms" />
 
       {/* Hero */}
@@ -947,6 +970,7 @@ export default function FranksroomsCaseStudy() {
         {/* TL;DR */}
         <Band id="tldr" bg={CREAM} {...p} pad={[80, 80]}>
           <div style={{ border: `0.5px solid ${NAVY}`, borderRadius: 24, padding: isMobile ? "24px 18px" : "32px 44px 44px", display: "flex", flexDirection: "column", gap: 20 }}>
+            {isMobile && <div><PauseToggle /></div>}   {/* the side menu (and its toggle) is hidden on phones */}
             <h2 style={sans(isMobile ? 32 : 40, { fontWeight: 700, letterSpacing: "1.23px", lineHeight: "50px" })}>
               TL;DR <span style={{ fontWeight: 400 }}>:)</span>
             </h2>
@@ -1064,6 +1088,7 @@ export default function FranksroomsCaseStudy() {
         <DesignSection n={1} id="results" researchBg={SAND} reel={SEARCH_REEL} {...p}
           title="Fixing: The search"
           img="/franksrooms/annie/annie-search.webp"
+          imgAlt="Annie frowning at her laptop, chin in hand."
           issue={"Participants kept getting results that didn't match their search criteria, resulting in frustration and distrust. They spent more time trying to double-check if a listing met their criteria than actually reviewing the listing itself. The small type on the search page and lack of highly visible filters also meant search criteria got lost visually during the search."}
           insight={"It's not enough to debug faulty search and filter, we have to guide the user's eyes through the site and help them with cues to quickly establish if a listing fits their needs."}
           intro={<>Annie searches for sublets in NYC, within budget and just for the summer. When she hits search, she's confused. This isn't what she's looking for…</>}
@@ -1092,6 +1117,7 @@ export default function FranksroomsCaseStudy() {
         <DesignSection n={2} id="redesign-2" researchBg={CREAM} reel={LOCATION_REEL} {...p}
           title="Fixing: The neighborhood confusion"
           img="/franksrooms/annie/annie-neighborhood.webp"
+          imgAlt="Annie looking up, unsure, imagining a map with a location pin."
           issue={"Location fit is a priority for seekers, but buried map tools, unclear listing titles, small location tags, and a lack of transit information discouraged participants in their search."}
           insight={<>We have to provide critical location information that users expect <b>where</b> they expect it.</>}
           intro={<>Annie looks for sublets near her internship’s office in Williamsburg, but it's hard to quickly check which listings are in which neighborhood…</>}
@@ -1142,6 +1168,7 @@ export default function FranksroomsCaseStudy() {
         <DesignSection n={3} id="redesign-3" researchBg={SAND} reel={WELCOME_REEL} {...p}
           title="Fixing: The fit question"
           img="/franksrooms/annie/annie-fit.webp"
+          imgAlt="Annie smiling nervously, holding a small pride flag."
           issue={<>While the platform does have compatibility information, it’s often on the profile page of the lister, not the listing itself. <b>And very few profile pages are being seen.</b></>}
           insight={"We have to stop making the user work for the information and bring it to them."}
           intro={<>Living in a new city can be scary, and Annie wants to live with other young queer-friendly women who share her values, don’t mind she’s a bit of an introvert and a little messy. But it's hard to tell which listings and potential future roommates will be a fit for her...</>}

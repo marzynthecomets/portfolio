@@ -598,11 +598,11 @@ function Process({ isMobile }) {
       </div>
 
       {/* The open step. aria-live reads the new step out when it changes. */}
-      <div id="process-panel" ref={panelRef} aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 40 }}>
+      <div id="process-panel" ref={panelRef} aria-live="polite" style={{ background: MILK, border: `0.5px solid ${NAVY}`, borderRadius: 18, padding: isMobile ? "24px 20px" : "32px 48px", display: "flex", flexDirection: isMobile ? "column-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: isMobile ? 20 : 32 }}>
         {/* All five steps' text sits stacked in the same grid cell, with only the
             current one visible. The cell is as tall as the longest step, so the
             card keeps one height and nothing below it jumps when you switch. */}
-        <div style={{ width: isMobile ? "100%" : 400, display: "grid" }}>
+        <div style={{ width: isMobile ? "100%" : "auto", flex: isMobile ? "none" : "1 1 0", minWidth: 0, display: "grid" }}>   {/* fills all the room the icon leaves */}
           {PROCESS.map(([t, tg, c], k) => (
             <div key={k} aria-hidden={k !== step} style={{ gridArea: "1 / 1", display: "flex", flexDirection: "column", gap: 10, visibility: k === step ? "visible" : "hidden" }}>
               <h3 style={mono(isMobile ? 22 : 28, { letterSpacing: "2px", lineHeight: isMobile ? "28px" : "34px", textTransform: "uppercase", fontWeight: 400, textWrap: "balance" })}>{k + 1}. {t}</h3>

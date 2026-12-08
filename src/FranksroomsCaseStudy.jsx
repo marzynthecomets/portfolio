@@ -392,7 +392,7 @@ function DesignSection({ n, id, researchBg, title, intro, issue, insight, img, r
         {insight && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center", marginTop: isMobile ? 8 : 24 }}>
             <h3 style={mono(isMobile ? 16 : 18, { letterSpacing: "2px", fontWeight: 500, color: LIME })}>The insight</h3>
-            <p style={sans(isMobile ? 22 : 30, { lineHeight: 1.3, color: "#FFFFFF", maxWidth: 820, textWrap: "balance" })}>{insight}</p>
+            <p style={sans(isMobile ? 18 : 20, { lineHeight: "28px", color: "#FFFFFF", maxWidth: 720, textWrap: "balance" })}>{insight}</p>   {/* same size as Annie's story */}
           </div>
         )}
         <BeforeAfterReel reel={reel} frames={FRAMES} isMobile={isMobile} dark />

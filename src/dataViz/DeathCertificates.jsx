@@ -66,6 +66,9 @@ export default function DeathCertificates() {
     // Plot shrinks charts to fit by default; on phones that makes the text
     // unreadable, so keep full size and let the frame scroll sideways.
     chart.style.maxWidth = "none";
+    // With legends, Plot wraps the chart in a <figure>, and the SVG inside
+    // has its own shrink-to-fit rule — turn that off too.
+    chart.querySelectorAll("svg").forEach((svg) => { svg.style.maxWidth = "none"; });
 
     chartRef.current.append(chart); // Put the finished SVG into our box
     return () => chart.remove(); // Remove it before drawing the next one

@@ -1,0 +1,470 @@
+[
+  {
+    "id": "Activities",
+    "group": 1
+  },
+  {
+    "id": "Eating & Drinking",
+    "group": 1
+  },
+  {
+    "id": "Gardening",
+    "group": 1
+  },
+  {
+    "id": "Indoor Activities",
+    "group": 1
+  },
+  {
+    "id": "Jobs & Working",
+    "group": 1
+  },
+  {
+    "id": "Sports & Outdoor Activities",
+    "group": 1
+  },
+  {
+    "id": "Travels & Journeys",
+    "group": 1
+  },
+  {
+    "id": "Architecture & Design",
+    "group": 2
+  },
+  {
+    "id": "Arts & Sciences",
+    "group": 2
+  },
+  {
+    "id": "Language & Linguistics",
+    "group": 2
+  },
+  {
+    "id": "Music",
+    "group": 2
+  },
+  {
+    "id": "Painting & Sculpture",
+    "group": 2
+  },
+  {
+    "id": "Philosophy",
+    "group": 2
+  },
+  {
+    "id": "Photography & Film",
+    "group": 2
+  },
+  {
+    "id": "Poetry & Poets",
+    "group": 2
+  },
+  {
+    "id": "Reading & Books",
+    "group": 2
+  },
+  {
+    "id": "Sciences",
+    "group": 2
+  },
+  {
+    "id": "Theater & Dance",
+    "group": 2
+  },
+  {
+    "id": "School & Learning",
+    "group": 3
+  },
+  {
+    "id": "Disappointment & Failure",
+    "group": 4
+  },
+  {
+    "id": "Gratitude & Apologies",
+    "group": 4
+  },
+  {
+    "id": "Humor & Satire",
+    "group": 4
+  },
+  {
+    "id": "History & Politics",
+    "group": 5
+  },
+  {
+    "id": "Money & Economics",
+    "group": 5
+  },
+  {
+    "id": "Christmas",
+    "group": 6
+  },
+  {
+    "id": "Father's Day",
+    "group": 6
+  },
+  {
+    "id": "Halloween",
+    "group": 6
+  },
+  {
+    "id": "Independence Day",
+    "group": 6
+  },
+  {
+    "id": "Kwanzaa",
+    "group": 6
+  },
+  {
+    "id": "Memorial Day",
+    "group": 6
+  },
+  {
+    "id": "Mother's Day",
+    "group": 6
+  },
+  {
+    "id": "New Year",
+    "group": 6
+  },
+  {
+    "id": "Passover",
+    "group": 6
+  },
+  {
+    "id": "Rosh Hashanah",
+    "group": 6
+  },
+  {
+    "id": "September 11th",
+    "group": 6
+  },
+  {
+    "id": "Thanksgiving",
+    "group": 6
+  },
+  {
+    "id": "Valentine's Day",
+    "group": 6
+  },
+  {
+    "id": "Yom Kippur",
+    "group": 6
+  },
+  {
+    "id": "Coming of Age",
+    "group": 7
+  },
+  {
+    "id": "Death",
+    "group": 7
+  },
+  {
+    "id": "Growing Old",
+    "group": 7
+  },
+  {
+    "id": "Infancy",
+    "group": 7
+  },
+  {
+    "id": "Life Choices",
+    "group": 7
+  },
+  {
+    "id": "Living",
+    "group": 7
+  },
+  {
+    "id": "Midlife",
+    "group": 7
+  },
+  {
+    "id": "Parenthood",
+    "group": 7
+  },
+  {
+    "id": "Sorrow & Grieving",
+    "group": 7
+  },
+  {
+    "id": "Youth",
+    "group": 7
+  },
+  {
+    "id": "Break-ups & Vexed Love",
+    "group": 8
+  },
+  {
+    "id": "Classic Love",
+    "group": 8
+  },
+  {
+    "id": "Desire",
+    "group": 8
+  },
+  {
+    "id": "First Love",
+    "group": 8
+  },
+  {
+    "id": "Heartache & Loss",
+    "group": 8
+  },
+  {
+    "id": "Infatuation & Crushes",
+    "group": 8
+  },
+  {
+    "id": "Love",
+    "group": 8
+  },
+  {
+    "id": "Realistic & Complicated",
+    "group": 8
+  },
+  {
+    "id": "Romantic Love",
+    "group": 8
+  },
+  {
+    "id": "Unrequited Love",
+    "group": 8
+  },
+  {
+    "id": "Fairy-tales & Legends",
+    "group": 9
+  },
+  {
+    "id": "Ghosts & the Supernatural",
+    "group": 9
+  },
+  {
+    "id": "Greek & Roman Mythology",
+    "group": 9
+  },
+  {
+    "id": "Heroes & Patriotism",
+    "group": 9
+  },
+  {
+    "id": "Mythology & Folklore",
+    "group": 9
+  },
+  {
+    "id": "Animals",
+    "group": 10
+  },
+  {
+    "id": "Fall",
+    "group": 10
+  },
+  {
+    "id": "Landscapes & Pastorals",
+    "group": 10
+  },
+  {
+    "id": "Nature",
+    "group": 10
+  },
+  {
+    "id": "Seas / Rivers / Streams",
+    "group": 10
+  },
+  {
+    "id": "Spring",
+    "group": 10
+  },
+  {
+    "id": "Stars / Planets / Heavens",
+    "group": 10
+  },
+  {
+    "id": "Summer",
+    "group": 10
+  },
+  {
+    "id": "Trees & Flowers",
+    "group": 10
+  },
+  {
+    "id": "Weather",
+    "group": 10
+  },
+  {
+    "id": "Winter",
+    "group": 10
+  },
+  {
+    "id": "Anniversary",
+    "group": 11
+  },
+  {
+    "id": "Birth",
+    "group": 11
+  },
+  {
+    "id": "Birth & Birthdays",
+    "group": 11
+  },
+  {
+    "id": "Birthdays",
+    "group": 11
+  },
+  {
+    "id": "Farewells & Good Luck",
+    "group": 11
+  },
+  {
+    "id": "Funerals",
+    "group": 11
+  },
+  {
+    "id": "Get Well & Recovery",
+    "group": 11
+  },
+  {
+    "id": "Graduation",
+    "group": 11
+  },
+  {
+    "id": "Toasts & Celebrations",
+    "group": 11
+  },
+  {
+    "id": "Family & Ancestors",
+    "group": 12
+  },
+  {
+    "id": "Friends & Enemies",
+    "group": 12
+  },
+  {
+    "id": "Gay",
+    "group": 12
+  },
+  {
+    "id": "Home Life",
+    "group": 12
+  },
+  {
+    "id": "Lesbian",
+    "group": 12
+  },
+  {
+    "id": "Marriage & Companionship",
+    "group": 12
+  },
+  {
+    "id": "Men & Women",
+    "group": 12
+  },
+  {
+    "id": "Pets",
+    "group": 12
+  },
+  {
+    "id": "Queer",
+    "group": 12
+  },
+  {
+    "id": "Relationships",
+    "group": 12
+  },
+  {
+    "id": "Separation & Divorce",
+    "group": 12
+  },
+  {
+    "id": "Buddhism",
+    "group": 13
+  },
+  {
+    "id": "Christianity",
+    "group": 13
+  },
+  {
+    "id": "Faith & Doubt",
+    "group": 13
+  },
+  {
+    "id": "God & the Divine",
+    "group": 13
+  },
+  {
+    "id": "Islam",
+    "group": 13
+  },
+  {
+    "id": "Judaism",
+    "group": 13
+  },
+  {
+    "id": "Other Religions",
+    "group": 13
+  },
+  {
+    "id": "Religion",
+    "group": 13
+  },
+  {
+    "id": "The Spiritual",
+    "group": 13
+  },
+  {
+    "id": "Cities & Urban Life",
+    "group": 14
+  },
+  {
+    "id": "Class",
+    "group": 14
+  },
+  {
+    "id": "Crime & Punishment",
+    "group": 14
+  },
+  {
+    "id": "Gender & Sexuality",
+    "group": 14
+  },
+  {
+    "id": "Popular Culture",
+    "group": 14
+  },
+  {
+    "id": "Race & Ethnicity",
+    "group": 14
+  },
+  {
+    "id": "Social Commentaries",
+    "group": 14
+  },
+  {
+    "id": "Town & Country Life",
+    "group": 14
+  },
+  {
+    "id": "War & Conflict",
+    "group": 14
+  },
+  {
+    "id": "Health & Illness",
+    "group": 15
+  },
+  {
+    "id": "The Body",
+    "group": 15
+  },
+  {
+    "id": "Horror",
+    "group": 16
+  },
+  {
+    "id": "The Mind",
+    "group": 16
+  },
+  {
+    "id": "Time & Brevity",
+    "group": 17
+  }
+]

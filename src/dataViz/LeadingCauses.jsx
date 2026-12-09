@@ -61,12 +61,12 @@ export default function LeadingCauses() {
     // From here down is the notebook cell, unchanged apart from where
     // `width`, `xMax` and `yearData` come from.
     const chart = Plot.plot({
-      height: isMobile ? 1500 : 1100, // Phones: extra height for the names above each panel
+      height: isMobile ? 1650 : 1100, // Phones: extra height for the names above each panel
       width, // Fill the measured box
       marginRight: isMobile ? 12 : 220, // Desktop: room for cause names on the right
       marginLeft: isMobile ? 66 : 80, // Room for race/ethnicity labels on the left
       marginTop: isMobile ? 36 : undefined, // Phones: room for the first cause name
-      fy: isMobile ? { padding: 0.35 } : undefined, // Phones: gaps between panels for the names
+      fy: isMobile ? { padding: 0.5 } : undefined, // Phones: gaps between panels, tall enough for 3-line names
       grid: true,
       x: { domain: [0, xMax], nice: false, axis: isMobile ? "bottom" : "both", // Phones: bottom only, so the top axis doesn't collide with the first cause name
          label: "Age Adjusted Death Rate" }, // Zoom sets the max
@@ -92,8 +92,9 @@ export default function LeadingCauses() {
                 lineAnchor: "bottom", // …sitting on top of it,
                 dy: -6, // with a small gap above the outline
                 fill: "#ffffff",
-                fontSize: 12,
-                lineWidth: 26, // Wrap long names (in ems)
+                fontSize: 11,
+                // Wrap to the panel's width (lineWidth is in ems, i.e. multiples of the 11px font size).
+                lineWidth: Math.floor((width - 66 - 12) / 11),
               }
             )
           : Plot.axisFy({ lineWidth: 15, lineHeight: 1.5, fontSize: 12 }),
@@ -105,9 +106,23 @@ export default function LeadingCauses() {
           fy: "Leading Cause", // One panel per cause
           stroke: "Race Ethnicity", // Colour by group
           symbol: "Sex", // Circle vs plus
-          tip: { fill: INK, lineWidth: 20, lineHeight: 1.5, fontSize: 12, preferredAnchor: "top-left" },
+          // Tooltip. Desktop: the notebook's settings. Phones: narrower and smaller, and
+          // Plot picks the side that fits, so it never spills off the screen edge.
+          // Short labels on phones, so the box is narrow enough to fit beside any dot
+          // without Plot cutting values off with "…". The cause is left out because
+          // it's already written above each panel.
+          tip: isMobile
+            ? {
+                fill: INK, lineHeight: 1.4, fontSize: 11,
+                format: { x: false, y: false, fy: false, stroke: false, symbol: false, Group: true, Rate: true, Sex: true },
+              }
+            : { fill: INK, lineWidth: 20, lineHeight: 1.5, fontSize: 12, preferredAnchor: "top-left" },
           clip: true, // Hide dots past the zoom limit instead of drawing outside
           sort: { fy: "x", reduce: "max", reverse: true }, // Deadliest causes on top
+          // Extra tooltip-only fields used by the phone tooltip above.
+          channels: isMobile
+            ? { Group: (d) => raceRename[d["Race Ethnicity"]], Rate: "Age Adjusted Death Rate", Sex: "Sex" }
+            : undefined,
         }),
       ],
     });

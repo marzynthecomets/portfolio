@@ -1,0 +1,352 @@
+[
+  {
+    "source": "Living",
+    "target": "Death",
+    "value": 15
+  },
+  {
+    "source": "Living",
+    "target": "Sorrow & Grieving",
+    "value": 10
+  },
+  {
+    "source": "Living",
+    "target": "Nature",
+    "value": 4
+  },
+  {
+    "source": "Living",
+    "target": "Religion",
+    "value": 3
+  },
+  {
+    "source": "Living",
+    "target": "Landscapes & Pastorals",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Mythology & Folklore",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Fairy-tales & Legends",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Relationships",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Friends & Enemies",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Faith & Doubt",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Summer",
+    "value": 2
+  },
+  {
+    "source": "Living",
+    "target": "Time & Brevity",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "Infancy",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "God & the Divine",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "Marriage & Companionship",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "Parenthood",
+    "value": 1
+  },
+  {
+    "source": "Living",
+    "target": "Heroes & Patriotism",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Sorrow & Grieving",
+    "value": 10
+  },
+  {
+    "source": "Death",
+    "target": "Nature",
+    "value": 4
+  },
+  {
+    "source": "Death",
+    "target": "Religion",
+    "value": 3
+  },
+  {
+    "source": "Death",
+    "target": "Landscapes & Pastorals",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Mythology & Folklore",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Fairy-tales & Legends",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Relationships",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Friends & Enemies",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Faith & Doubt",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Summer",
+    "value": 2
+  },
+  {
+    "source": "Death",
+    "target": "Time & Brevity",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Infancy",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "God & the Divine",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Heroes & Patriotism",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Marriage & Companionship",
+    "value": 1
+  },
+  {
+    "source": "Death",
+    "target": "Parenthood",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Nature",
+    "value": 3
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Landscapes & Pastorals",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Mythology & Folklore",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Fairy-tales & Legends",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Relationships",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Friends & Enemies",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Summer",
+    "value": 2
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Heroes & Patriotism",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Religion",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Faith & Doubt",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Time & Brevity",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Marriage & Companionship",
+    "value": 1
+  },
+  {
+    "source": "Sorrow & Grieving",
+    "target": "Parenthood",
+    "value": 1
+  },
+  {
+    "source": "Nature",
+    "target": "Landscapes & Pastorals",
+    "value": 2
+  },
+  {
+    "source": "Nature",
+    "target": "Summer",
+    "value": 2
+  },
+  {
+    "source": "Nature",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Nature",
+    "target": "Religion",
+    "value": 1
+  },
+  {
+    "source": "Nature",
+    "target": "God & the Divine",
+    "value": 1
+  },
+  {
+    "source": "Landscapes & Pastorals",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Landscapes & Pastorals",
+    "target": "Summer",
+    "value": 1
+  },
+  {
+    "source": "Mythology & Folklore",
+    "target": "Fairy-tales & Legends",
+    "value": 2
+  },
+  {
+    "source": "Mythology & Folklore",
+    "target": "Heroes & Patriotism",
+    "value": 1
+  },
+  {
+    "source": "Relationships",
+    "target": "Friends & Enemies",
+    "value": 2
+  },
+  {
+    "source": "Relationships",
+    "target": "Religion",
+    "value": 1
+  },
+  {
+    "source": "Relationships",
+    "target": "Faith & Doubt",
+    "value": 1
+  },
+  {
+    "source": "Relationships",
+    "target": "Time & Brevity",
+    "value": 1
+  },
+  {
+    "source": "Fairy-tales & Legends",
+    "target": "Heroes & Patriotism",
+    "value": 1
+  },
+  {
+    "source": "Friends & Enemies",
+    "target": "Religion",
+    "value": 1
+  },
+  {
+    "source": "Friends & Enemies",
+    "target": "Faith & Doubt",
+    "value": 1
+  },
+  {
+    "source": "Friends & Enemies",
+    "target": "Time & Brevity",
+    "value": 1
+  },
+  {
+    "source": "Religion",
+    "target": "Faith & Doubt",
+    "value": 2
+  },
+  {
+    "source": "Religion",
+    "target": "God & the Divine",
+    "value": 1
+  },
+  {
+    "source": "Summer",
+    "target": "Fall",
+    "value": 1
+  },
+  {
+    "source": "Marriage & Companionship",
+    "target": "Parenthood",
+    "value": 1
+  }
+]

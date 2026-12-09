@@ -8,6 +8,7 @@ export const CASE_STUDIES = [
   { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" },
   { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" },
   { route: "nebo", label: "Nebo", href: "#/nebo" },
+  { route: "data-viz", label: "Data Visualization", href: "#/data-viz" },
 ];
 export const RESEARCH = [
   { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" },

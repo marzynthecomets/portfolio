@@ -15,7 +15,7 @@ const SECTIONS = [
     id: "death-certificates",
     title: "NYC Historical Vital Records: Index to Digitized Death Certificates (1862–1948)",
     summary:
-      "Each dot is one death certificate, placed by year of death and grouped by the person's first name. Pick a county to compare. Hover a dot for the name and age.",
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse.", // Placeholder: Mars writes this
     source: "NYC Historical Vital Records, Index to Digitized Death Certificates",
     Chart: DeathCertificates,
   },
@@ -23,15 +23,15 @@ const SECTIONS = [
     id: "leading-causes",
     title: "NYC Leading Causes of Death",
     summary:
-      "Age-adjusted death rates per 100,000 people by leading cause, race and ethnicity (colour) and sex (circle = female, plus = male), 2007–2021. Press Play to step through the years, or use Zoom to look closely at the smaller causes.",
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse.", // Placeholder: Mars writes this
     source: "NYC Open Data, New York City Leading Causes of Death",
     Chart: LeadingCauses,
   },
   {
     id: "poetry-network",
-    title: "Poetry Foundation: Themes That Travel With Death",
+    title: "Poetry Foundation", // Notebook title; rename anytime
     summary:
-      "Each circle is a theme tag that appears on poems tagged Death; lines join themes that share poems. Bigger circles co-occur more. Living and Sorrow & Grieving sit closest to Death. Drag circles to rearrange; scroll or pinch to zoom.",
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse.", // Placeholder: Mars writes this
     source: "Poetry Foundation tags",
     Chart: PoetryNetwork,
   },
@@ -48,7 +48,7 @@ export default function DataViz() {
           Data Visualization
         </h1>
         <p style={{ margin: "0 0 56px", fontFamily: F.sans, fontSize: tsSize("body"), lineHeight: tsLead("body"), maxWidth: "62ch" }}>
-          Three studies of death and memory in public data, built with Observable Plot and D3.
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. {/* Placeholder: Mars writes this */}
         </p>
 
         {SECTIONS.map(({ id, title, summary, source, Chart }) => (

@@ -103,7 +103,7 @@ export default function LeadingCauses() {
 
   return (
     <ChartFrame label="Leading causes of death chart">
-      {/* Controls row: play button, year slider, zoom slider. */}
+      {/* Controls row: play button and year slider. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px", alignItems: "center", marginBottom: 12 }}>
         {/* Play / pause — a real button, with its state announced. */}
         <button
@@ -128,15 +128,18 @@ export default function LeadingCauses() {
           {/* aria-live reads the new year aloud as it changes. */}
           <output aria-live="polite" style={{ minWidth: 40 }}>{year}</output>
         </label>
-        {/* Zoom — the notebook's Inputs.range([10, 400], {step: 10}). */}
-        <label style={{ ...controlLabel, display: "inline-flex", alignItems: "center", gap: 10 }}>
-          Zoom
-          <input type="range" min={10} max={400} step={10} value={xMax} onChange={(e) => setXMax(+e.target.value)} />
-          <output style={{ minWidth: 32 }}>{xMax}</output>
-        </label>
       </div>
       <div ref={boxRef}>
         {Array.isArray(data) ? <div ref={chartRef} /> : <DataStatus data={data} />}
+      </div>
+      {/* Zoom sits below the chart. */}
+      <div style={{ marginTop: 12 }}>
+          {/* Zoom — the notebook's Inputs.range([10, 400], {step: 10}). */}
+          <label style={{ ...controlLabel, display: "inline-flex", alignItems: "center", gap: 10 }}>
+            Zoom
+            <input type="range" min={10} max={400} step={10} value={xMax} onChange={(e) => setXMax(+e.target.value)} />
+            <output style={{ minWidth: 32 }}>{xMax}</output>
+          </label>
       </div>
     </ChartFrame>
   );

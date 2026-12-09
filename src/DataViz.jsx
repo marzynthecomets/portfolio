@@ -11,7 +11,7 @@ import PoetryNetwork from "./dataViz/PoetryNetwork.jsx";
 
 // Page colours and header font.
 const PAGE_TEXT = C.sand50; // #FFFCF7
-const HEADER_FONT = "'Zeyada', cursive"; // Google font, loaded in index.html
+const HEADER_FONT = "'Homemade Apple', cursive"; // Google font, loaded in index.html
 
 // Each section: a heading, a short plain-text summary (also what screen-reader
 // users get in place of the picture), a source line, and the chart.

@@ -12,7 +12,7 @@ import PoetryNetwork from "./dataViz/PoetryNetwork.jsx";
 
 // Page colours and header font.
 const PAGE_TEXT = C.sand50; // #FFFCF7
-const HEADER_FONT = "'Homemade Apple', cursive"; // Google font, loaded in index.html
+const HEADER_FONT = "'Reenie Beanie', cursive"; // Google font, loaded in index.html
 
 // Reusable text styles for this page.
 const body = { margin: "0 0 16px", fontFamily: F.sans, fontSize: tsSize("body"), lineHeight: tsLead("body"), maxWidth: "62ch" };
@@ -23,8 +23,8 @@ const sourceStyle = { margin: 0, fontFamily: F.mono, fontSize: tsSize("small"), 
 const INTRO =
   "One summer, I met a poet in a garden. We talked about how data sometimes feels too big to really understand. How do you turn numbers into something that helps you understand life? Or, in this case, death? As we walked over the garden path stones, we talked about the idea of a data poem, wrangling data the way we wrangle words into poems, to help us understand or express something too big to say otherwise.";
 
-// Each section: heading, story paragraphs, the chart, "Why this
-// visualization type?", then the source with a link.
+// Each section: heading, story paragraphs, "Why this visualization type?",
+// the chart, an optional image, then the source with a link.
 const SECTIONS = [
   {
     id: "count-the-dead",
@@ -36,6 +36,14 @@ const SECTIONS = [
     source: "NYC Open Data, “NYC Historical Vital Records: Index to Digitized Death Certificates”",
     href: "https://data.cityofnewyork.us/City-Government/NYC-Historical-Vital-Records-Index-to-Digitized-De/797j-9xvg/about_data",
     Chart: DeathCertificates,
+    // Shown under the chart: page 1 of Anna Elizabeth Stears's certificate.
+    figure: {
+      src: "/data-poem/anna-stears-death-certificate.jpg",
+      width: 1054, // Real pixel size, so the page reserves the space before it loads
+      height: 1540,
+      alt: "Handwritten Certificate of Death for Anna Elizabeth Stears, dated 29 November 1862: age 59, residence No. 14 Rush St., female, born in England, cause of death phthisis pulmonalis, parents born in England. Signed by the attending physician, R. H. Dusenbury; certificate number 4366.",
+      caption: "The death certificate for Anna Elizabeth Stears, from Kings County, who died on November 29, 1862 at age 59.",
+    },
   },
   {
     id: "how-people-die",
@@ -52,7 +60,7 @@ const SECTIONS = [
     id: "poet-writes-about-death",
     title: "When A Poet Writes About Death…",
     paragraphs: [
-      "Years ago, I found myself in Chile for work. I had toted along 100 Poems to Break Your Heart by Edward Hirsch. It was an odd choice for a poolside read but I have always loved poetry, to the point where I begged my guide to take me to Pablo Neruda’s house, La Chascona, right after climbing off a grueling 10 hour flight. Hirsch’s book is an anthology of poems about heartbreak, grief and suffering, and in it, he writes about Alfred Lord Tennyson’s In Memoriam, VII from 1848. Alfred Lord Tennyson is the poet with the most poems about death in the Poetry Foundations dataset, with sixteen poems tagged with the theme of “Death.” In Memoriam was written around 15 years after the death of Tennyson’s friend Arthur Hallam. Hallam was just twenty-two when he died.",
+      "Years ago, I found myself in Chile for work. I had toted along 100 Poems to Break Your Heart by Edward Hirsch. It was an odd choice for a poolside read but I have always loved poetry, to the point where I begged my guide to take me to Pablo Neruda’s house, La Chascona, right after climbing off a grueling 10 hour flight. Hirsch’s book is an anthology of poems about heartbreak, grief and suffering, and in it, he writes about Alfred Lord Tennyson’s In Memoriam, VII from 1848. Alfred Lord Tennyson is the poet with the most poems about death in the Poetry Foundation dataset, with sixteen poems tagged with the theme of “Death.” In Memoriam was written around 15 years after the death of Tennyson’s friend Arthur Hallam. Hallam was just twenty-two when he died.",
       "I find the Poetry Foundation dataset particularly compelling when thinking about death, data and poems. Each poem is tagged with themes, from nature to social commentary about class to infancy. I wanted to know, when Tennyson is writing about death, what else is he writing about?",
     ],
     why: "A network visualization allows us to examine the connections between tagged themes in Tennyson’s poems about death in the dataset. Pull on a theme node and see what other themes it is connected to.",
@@ -81,16 +89,32 @@ export default function DataViz() {
         <h1 style={header("h1")}>Death: A Data Poem</h1>
         <p style={{ ...body, marginBottom: isMobile ? 56 : 88 }}>{INTRO}</p>
 
-        {SECTIONS.map(({ id, title, paragraphs, why, whyLabel, source, href, Chart }) => (
+        {SECTIONS.map(({ id, title, paragraphs, why, whyLabel, source, href, Chart, figure }) => (
           <section key={id} id={id} aria-labelledby={`${id}-h`} style={{ marginBottom: isMobile ? 72 : 112 }}>
-            <h2 id={`${id}-h`} style={{ ...header("h2"), maxWidth: "24ch" }}>{title}</h2>
+            <h2 id={`${id}-h`} style={header("h2")}>{title}</h2>
             {paragraphs.map((p, i) => <p key={i} style={body}>{p}</p>)}
-            {/* The chart, with a little air above and below */}
-            <div style={{ margin: "32px 0" }}><Chart /></div>
-            {/* "Why this visualization type?" as a bold lead-in */}
+            {/* "Why this visualization type?" as a bold lead-in, before the chart */}
             <p style={body}>
               <strong>{whyLabel ?? "Why this visualization type?"}</strong> {why}
             </p>
+            {/* The chart, with a little air above and below */}
+            <div style={{ margin: "32px 0" }}><Chart /></div>
+            {/* Optional image under the chart, with a visible caption */}
+            {figure && (
+              <figure style={{ margin: "0 0 32px", maxWidth: 480 }}>
+                <img
+                  src={figure.src}
+                  alt={figure.alt}
+                  width={figure.width}
+                  height={figure.height}
+                  loading="lazy" // Don't download it until it's near the screen
+                  style={{ display: "block", width: "100%", height: "auto", borderRadius: 4 }}
+                />
+                <figcaption style={{ ...body, fontSize: tsSize("medium"), marginTop: 12, marginBottom: 0 }}>
+                  {figure.caption}
+                </figcaption>
+              </figure>
+            )}
             {/* Source, linked; opens in a new tab */}
             <p style={sourceStyle}>
               Source:{" "}

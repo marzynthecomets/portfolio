@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react"; // React hooks
 import * as d3 from "d3"; // D3 does the physics and the drawing
 import { usePrefersReducedMotion } from "../tnsShared.jsx";
-import { useData, DataStatus, ChartFrame, INK } from "./shared.jsx";
+import { useData, DataStatus, ChartFrame, DataTable, INK } from "./shared.jsx";
 
 // Loads both JSON files at once and builds what the notebook called `graphData`.
 const loadData = async () => {
@@ -151,9 +151,27 @@ export default function PoetryNetwork() {
     };
   }, [graphData, reduceMotion]);
 
+  const ready = graphData && !(graphData instanceof Error); // Data loaded OK?
+
   return (
+    <>
     <ChartFrame label="Poetry theme network chart" outlined>
-      {graphData && !(graphData instanceof Error) ? <div ref={boxRef} /> : <DataStatus data={graphData} />}
+      {ready ? <div ref={boxRef} /> : <DataStatus data={graphData} />}
     </ChartFrame>
+    {/* The network as a table: every pair of themes joined by a line,
+        strongest connections first. */}
+    {ready && (
+      <DataTable
+        id="poetry-table"
+        caption="Connections between themes in Tennyson's poems about death"
+        columns={[
+          { key: "source", label: "Theme" },
+          { key: "target", label: "Connected theme" },
+          { key: "value", label: "Times tagged together", numeric: true },
+        ]}
+        rows={[...graphData.links].sort((a, b) => b.value - a.value)}
+      />
+    )}
+    </>
   );
 }

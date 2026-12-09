@@ -92,3 +92,77 @@ export const controlLabel = {
   textTransform: "uppercase",
   color: C.sand100,
 };
+
+// ---------------------------------------------------------------------------
+// "Show data table" toggle, placed under a chart.
+// Screen readers and keyboards can't explore a chart's dots, but they handle
+// tables well. This shows the same data the chart is showing right now.
+//
+// Props:
+//   caption — what the table is (read aloud first by screen readers)
+//   columns — [{ key, label, numeric? }]; numeric columns are right-aligned
+//   rows    — array of objects with those keys
+//   id      — unique id, so the button can say which table it opens
+export function DataTable({ caption, columns, rows, id }) {
+  const [open, setOpen] = useState(false); // Hidden until asked for
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)} // Toggle open/closed
+        aria-expanded={open} // Screen readers hear "expanded" / "collapsed"
+        aria-controls={id} // …and which element it opens
+        style={{ ...controlLabel, background: "transparent", border: "1px solid currentColor", borderRadius: 6, padding: "6px 14px", cursor: "pointer" }}
+      >
+        {open ? "Hide data table" : "Show data table"}
+      </button>
+      {open && (
+        // Scroll box so long tables don't push the page down forever.
+        // tabIndex lets keyboard users focus it and scroll with arrow keys.
+        <div
+          id={id}
+          tabIndex={0}
+          role="region"
+          aria-label={`${caption}, scrollable`}
+          style={{ marginTop: 12, maxHeight: 420, overflow: "auto", border: "0.5px solid rgba(255,252,247,0.5)", borderRadius: 8 }}
+        >
+          <table style={{ borderCollapse: "collapse", width: "100%", fontFamily: F.sans, fontSize: 13, color: C.sand50 }}>
+            {/* The caption names the table; visible so sighted users see it too. */}
+            <caption style={{ ...controlLabel, textAlign: "left", padding: "12px 12px 8px", textTransform: "none" }}>
+              {caption} ({rows.length.toLocaleString()} rows)
+            </caption>
+            <thead>
+              <tr>
+                {columns.map((c) => (
+                  // scope="col" tells screen readers this header labels its column.
+                  // position: sticky keeps headers visible while scrolling.
+                  <th
+                    key={c.key}
+                    scope="col"
+                    style={{ ...controlLabel, position: "sticky", top: 0, background: INK, textAlign: c.numeric ? "right" : "left", padding: "8px 10px", borderBottom: "0.5px solid rgba(255,252,247,0.5)", verticalAlign: "bottom" }}
+                  >
+                    {c.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      style={{ padding: "6px 10px", verticalAlign: "top", textAlign: c.numeric ? "right" : "left", borderBottom: "0.5px solid rgba(255,252,247,0.15)", fontVariantNumeric: "tabular-nums" }}
+                    >
+                      {r[c.key] ?? "—" /* Show a dash for missing values */}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react"; // React hooks
 import * as Plot from "@observablehq/plot"; // The same Plot library the notebook uses
 import * as d3 from "d3"; // Only used here to read the CSV
-import { useWidth, useData, DataStatus, ChartFrame, INK, controlLabel } from "./shared.jsx";
+import { useWidth, useData, DataStatus, ChartFrame, DataTable, INK, controlLabel } from "./shared.jsx";
 
 // The five NYC counties, in the notebook's order (Kings = Brooklyn, Richmond = Staten Island).
 const COUNTIES = ["Bronx", "Kings", "Manhattan", "Queens", "Richmond"];
@@ -70,12 +70,24 @@ export default function DeathCertificates() {
     // With legends, Plot wraps the chart in a <figure>, and the SVG inside
     // has its own shrink-to-fit rule — turn that off too.
     chart.querySelectorAll("svg").forEach((svg) => { svg.style.maxWidth = "none"; });
+    // Plot labels its internal groups ("dot", "tip"), which screen readers
+    // can't use and which breaks ARIA rules. Read the chart as one image
+    // (its ariaLabel) and leave the details to the data table below.
+    const mainSvg = chart.tagName === "svg" ? chart : chart.querySelector(":scope > svg"); // The chart itself, not a legend swatch
+    mainSvg.setAttribute("role", "img");
+    chart.querySelectorAll("g[aria-label]").forEach((g) => g.removeAttribute("aria-label"));
 
     chartRef.current.append(chart); // Put the finished SVG into our box
     return () => chart.remove(); // Remove it before drawing the next one
   }, [data, county, width]); // Redraw when the data arrives, the county changes or the width changes
 
+  // The table version: this county's certificates, oldest first.
+  const tableRows = Array.isArray(data)
+    ? data.filter((d) => d.county === county).sort((a, b) => a.year - b.year || String(a.first).localeCompare(b.first))
+    : [];
+
   return (
+    <>
     <ChartFrame label="Death certificates by first name chart">
       {/* County picker — real radio buttons, so keyboards and screen readers work. */}
       <fieldset style={{ border: "none", margin: "0 0 12px", padding: 0, display: "flex", flexWrap: "wrap", gap: 16 }}>
@@ -98,5 +110,20 @@ export default function DeathCertificates() {
         {Array.isArray(data) ? <div ref={chartRef} /> : <DataStatus data={data} />}
       </div>
     </ChartFrame>
+    {/* Same data as a table, for screen readers and keyboard users. */}
+    {Array.isArray(data) && (
+      <DataTable
+        id="dc-table"
+        caption={`Death certificates in ${county} County`}
+        columns={[
+          { key: "year", label: "Year of death", numeric: true },
+          { key: "first", label: "First name" },
+          { key: "last", label: "Last name" },
+          { key: "age", label: "Age" },
+        ]}
+        rows={tableRows}
+      />
+    )}
+    </>
   );
 }

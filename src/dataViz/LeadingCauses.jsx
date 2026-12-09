@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react"; // React hooks
 import * as Plot from "@observablehq/plot"; // Same library as the notebook
 import * as d3 from "d3"; // Only used to read the CSV
 import { usePrefersReducedMotion, useIsMobile } from "../tnsShared.jsx"; // Reduced-motion and phone checks
-import { useWidth, useData, DataStatus, ChartFrame, INK, controlLabel } from "./shared.jsx";
+import { useWidth, useData, DataStatus, ChartFrame, DataTable, INK, controlLabel } from "./shared.jsx";
 
 // The years the player steps through: 2007 to 2021.
 const YEARS = d3.range(2007, 2022);
@@ -138,12 +138,27 @@ export default function LeadingCauses() {
     // With legends, Plot wraps the chart in a <figure>, and the SVG inside
     // has its own shrink-to-fit rule — turn that off too.
     chart.querySelectorAll("svg").forEach((svg) => { svg.style.maxWidth = "none"; });
+    // Plot labels its internal groups ("dot", "tip"), which screen readers
+    // can't use and which breaks ARIA rules. Read the chart as one image
+    // (its ariaLabel) and leave the details to the data table below.
+    const mainSvg = chart.tagName === "svg" ? chart : chart.querySelector(":scope > svg"); // The chart itself, not a legend swatch
+    mainSvg.setAttribute("role", "img");
+    chart.querySelectorAll("g[aria-label]").forEach((g) => g.removeAttribute("aria-label"));
 
     chartRef.current.append(chart); // Show it
     return () => chart.remove(); // Clear before the next draw
   }, [data, year, xMax, width, isMobile]);
 
+  // The table version: the year on screen, deadliest rates first.
+  const tableRows = Array.isArray(data)
+    ? data
+        .filter((d) => d.Year === year && d["Race Ethnicity"] in raceRename)
+        .sort((a, b) => (b["Age Adjusted Death Rate"] ?? -1) - (a["Age Adjusted Death Rate"] ?? -1))
+        .map((d) => ({ ...d, group: raceRename[d["Race Ethnicity"]] })) // Short group names, like the chart
+    : [];
+
   return (
+    <>
     <ChartFrame label="Leading causes of death chart">
       {/* Controls row: play button and year slider. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px", alignItems: "center", marginBottom: 12 }}>
@@ -184,5 +199,20 @@ export default function LeadingCauses() {
           </label>
       </div>
     </ChartFrame>
+    {/* Same data as a table; follows the year slider. */}
+    {Array.isArray(data) && (
+      <DataTable
+        id="cod-table"
+        caption={`Age-adjusted death rates per 100,000, New York City, ${year}`}
+        columns={[
+          { key: "Leading Cause", label: "Cause" },
+          { key: "group", label: "Group" }, // Race/ethnicity; short so the table fits phones
+          { key: "Sex", label: "Sex" },
+          { key: "Age Adjusted Death Rate", label: "Rate", numeric: true },
+        ]}
+        rows={tableRows}
+      />
+    )}
+    </>
   );
 }

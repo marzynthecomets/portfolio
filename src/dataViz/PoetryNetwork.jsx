@@ -152,7 +152,7 @@ export default function PoetryNetwork() {
   }, [graphData, reduceMotion]);
 
   return (
-    <ChartFrame label="Poetry theme network chart">
+    <ChartFrame label="Poetry theme network chart" outlined>
       {graphData && !(graphData instanceof Error) ? <div ref={boxRef} /> : <DataStatus data={graphData} />}
     </ChartFrame>
   );

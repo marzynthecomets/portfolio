@@ -60,7 +60,8 @@ const statusStyle = { color: C.sand100, fontFamily: F.mono, fontSize: 14, paddin
 
 // The dark rounded box each chart sits in. If the chart is wider than the
 // screen (phones), the box scrolls sideways rather than crushing the chart.
-export function ChartFrame({ children, label }) {
+// `outlined` adds a hairline white border, for charts with no edges of their own.
+export function ChartFrame({ children, label, outlined = false }) {
   return (
     <div
       // A labelled region lets screen-reader users jump to / skip each chart.
@@ -72,6 +73,7 @@ export function ChartFrame({ children, label }) {
         background: INK, // Notebook background colour
         color: "#FFFFFF", // Axis text colour
         borderRadius: 8, // Soft corners to match the site's cards
+        border: outlined ? "0.5px solid #FFFFFF" : "none", // Hairline frame when asked for
         overflowX: "auto", // Sideways scroll if the chart is wider than the box
         padding: "16px 12px",
       }}

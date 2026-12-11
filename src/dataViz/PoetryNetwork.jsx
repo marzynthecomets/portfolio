@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react"; // React hooks
 import * as d3 from "d3"; // D3 does the physics and the drawing
 import { usePrefersReducedMotion } from "../tnsShared.jsx";
-import { useData, DataStatus, ChartFrame, DataTable, INK } from "./shared.jsx";
+import { useData, DataStatus, ChartFrame, DataTable, INK, controlLabel } from "./shared.jsx";
 
 // Loads both JSON files at once and builds what the notebook called `graphData`.
 const loadData = async () => {
@@ -156,6 +156,8 @@ export default function PoetryNetwork() {
   return (
     <>
     <ChartFrame label="Poetry theme network chart" outlined>
+      {/* Directions from usability testing: people didn't know the nodes move. */}
+      <p style={{ ...controlLabel, margin: "0 0 8px" }}>Click and drag!</p>
       {ready ? <div ref={boxRef} /> : <DataStatus data={graphData} />}
     </ChartFrame>
     {/* The network as a table: every pair of themes joined by a line,

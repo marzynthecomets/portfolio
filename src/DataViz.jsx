@@ -2,6 +2,7 @@
 // Mars's essay around three charts ported from their Observable notebooks,
 // closing with Tennyson's In Memoriam, VII.
 
+import { useEffect } from "react"; // Runs page-level setup when the page opens
 import SiteNav from "./SiteNav.jsx"; // Site-wide top nav
 import { C, F, useIsMobile } from "./tnsShared.jsx"; // Colours, fonts, phone check
 import { tsSize, tsLead } from "./typeScale.js"; // The site's type scale
@@ -29,8 +30,11 @@ const SECTIONS = [
   {
     id: "count-the-dead",
     title: "How Do We Count the Dead?",
-    // One-line takeaway for skimmers, shown right under the heading.
-    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
+    // TL;DR for skimmers, shown right above the chart. `how` is the bold how-to-use part.
+    tldr: {
+      text: "A dot chart showing the thirty most common names and those who died from 1862 to 1948 in New York, by county.",
+      how: "Select the county to view and scroll to see the whole chart. Hover on a dot to see that person’s information.",
+    },
     paragraphs: [
       "The New York City Municipal Archives has been working on digitizing death certificates to provide the city, families, and researchers with scans of historical death certificates. This dataset represents some of the digitized death certificates from 1862 to 1948, organized by county. You’ll see there are still gaps in the dataset where either the records have not yet been digitized or are simply unavailable. Cemeteries did require death certificates before burial so there’s 3.73M rows in the original dataset. This visualization shows only those who died on the 29th of November, which is the day of the month I was born. There is no word in the English language for one who leaves the world when you come in. I wonder who shall arrive as I leave.",
     ],
@@ -50,8 +54,11 @@ const SECTIONS = [
   {
     id: "how-people-die",
     title: "How Do People Die? Or, On Unfairness",
-    // One-line takeaway for skimmers, shown right under the heading.
-    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
+    // TL;DR for skimmers, shown right above the chart. `how` is the bold how-to-use part.
+    tldr: {
+      text: "A barley trellis chart showing the leading causes of death in New York City from 2007 to 2021, separated by race/ethnicity and gender to show disparities.",
+      how: "Press Play or drag the Year slider to see data from different years. Scroll to the bottom of the chart and use the zoom function to zoom in on the less predominant causes.",
+    },
     paragraphs: [
       "The Bureau of Vital Statistics and New York City Department of Health and Mental Hygiene collects data on the leading causes of death in New York City. This dataset interested me because, yes, we all have to die, but no one should have to be more likely to die of a certain cause because of who they were born as. This visualization shows the age-adjusted rates of the leading causes of death for different race and ethnic groups, separated by gender, from 2007-2021. This is an examination of unfairness in death, which comes for us all, but shouldn’t come for us unfairly.",
     ],
@@ -63,8 +70,11 @@ const SECTIONS = [
   {
     id: "poet-writes-about-death",
     title: "When A Poet Writes About Death…",
-    // One-line takeaway for skimmers, shown right under the heading.
-    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
+    // TL;DR for skimmers, shown right above the chart. `how` is the bold how-to-use part.
+    tldr: {
+      text: "A network graph showing the themes that occur within Alfred Lord Tennyson’s poems about death in the Poetry Foundation dataset. The bigger the theme node, the more connections it shares with the other themes. The color of the node shows which categorical family it belongs in.",
+      how: "Grab a node and pull it to examine its connections.",
+    },
     paragraphs: [
       "Years ago, I found myself in Chile for work. I had toted along 100 Poems to Break Your Heart by Edward Hirsch. It was an odd choice for a poolside read but I have always loved poetry, to the point where I begged my guide to take me to Pablo Neruda’s house, La Chascona, right after climbing off a grueling 10 hour flight. Hirsch’s book is an anthology of poems about heartbreak, grief and suffering, and in it, he writes about Alfred Lord Tennyson’s In Memoriam, VII from 1848. Alfred Lord Tennyson is the poet with the most poems about death in the Poetry Foundation dataset, with sixteen poems tagged with the theme of “Death.” In Memoriam was written around 15 years after the death of Tennyson’s friend Arthur Hallam. Hallam was just twenty-two when he died.",
       "I find the Poetry Foundation dataset particularly compelling when thinking about death, data and poems. Each poem is tagged with themes, from nature to social commentary about class to infancy. I wanted to know, when Tennyson is writing about death, what else is he writing about?",
@@ -87,6 +97,27 @@ const POEM = [
 
 export default function DataViz() {
   const isMobile = useIsMobile(); // true under 900px
+
+  // The page's own (window) scroll bar is drawn by the browser for the whole
+  // document, outside this component. On this dark page it came out black on
+  // near-black, so: while this page is open, tell the browser the document is
+  // dark and give it a light scroll bar. Put everything back when leaving,
+  // so the light pages of the site keep their normal scroll bar.
+  useEffect(() => {
+    const root = document.documentElement; // The <html> element
+    const before = { scheme: root.style.colorScheme, color: root.style.scrollbarColor, bg: root.style.background };
+    root.style.colorScheme = "dark"; // Safari/iOS: draw light scroll indicators
+    root.style.scrollbarColor = "rgba(255,252,247,0.55) " + INK; // Chrome/Firefox: light thumb on dark track
+    root.style.background = INK; // No light flash when you over-scroll past the top or bottom
+    root.classList.add("dv-scroll"); // Older Safari: the ::-webkit-scrollbar rules from ScrollbarStyles
+    return () => {
+      root.style.colorScheme = before.scheme;
+      root.style.scrollbarColor = before.color;
+      root.style.background = before.bg;
+      root.classList.remove("dv-scroll");
+    };
+  }, []);
+
   return (
     <div style={{ background: INK, minHeight: "100vh", color: PAGE_TEXT }}>
       <ScrollbarStyles />{/* Light scrollbars on the dark chart and table boxes */}
@@ -96,18 +127,21 @@ export default function DataViz() {
         <h1 style={header("h1")}>Death: A Data Poem</h1>
         <p style={{ ...body, marginBottom: isMobile ? 56 : 88 }}>{INTRO}</p>
 
-        {SECTIONS.map(({ id, title, short, paragraphs, why, whyLabel, source, href, Chart, figure }) => (
+        {SECTIONS.map(({ id, title, tldr, paragraphs, why, whyLabel, source, href, Chart, figure }) => (
           <section key={id} id={id} aria-labelledby={`${id}-h`} style={{ marginBottom: isMobile ? 72 : 112 }}>
             <h2 id={`${id}-h`} style={header("h2")}>{title}</h2>
-            {/* The skim line: bigger and bolder than body text, so it's the first thing read. */}
-            <p style={{ ...body, fontSize: tsSize("h3"), lineHeight: tsLead("h3"), fontWeight: 600, marginBottom: 20 }}>{short}</p>
             {paragraphs.map((p, i) => <p key={i} style={body}>{p}</p>)}
             {/* "Why this visualization type?" as a bold lead-in, before the chart */}
             <p style={body}>
               <strong>{whyLabel ?? "Why this visualization type?"}</strong> {why}
             </p>
-            {/* The chart, with a little air above and below */}
-            <div style={{ margin: "32px 0" }}><Chart /></div>
+            {/* TL;DR right above the chart: what it is, then how to use it (bold). */}
+            <p style={{ ...body, marginTop: 32, marginBottom: 0 }}>
+              <span style={{ fontFamily: F.mono, fontSize: tsSize("small"), letterSpacing: "0.06em", textTransform: "uppercase", marginRight: 8 }}>TL;DR:</span>
+              {tldr.text} <strong>{tldr.how}</strong>
+            </p>
+            {/* The chart, with a little air below */}
+            <div style={{ margin: "16px 0 32px" }}><Chart /></div>
             {/* Optional image under the chart, with a visible caption */}
             {figure && (
               <figure style={{ margin: "0 0 32px", maxWidth: 480 }}>

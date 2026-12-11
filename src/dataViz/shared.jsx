@@ -58,27 +58,108 @@ export function DataStatus({ data }) {
 }
 const statusStyle = { color: C.sand100, fontFamily: F.mono, fontSize: 14, padding: 24, margin: 0 };
 
+// Watches a scrollable box and reports whether there's more to see.
+// Used to show "scroll" prompts only when they're actually needed.
+//   moreRight — content continues past the right edge
+//   moreDown  — content continues past the bottom edge
+//   scrolled  — the person has already scrolled (so the prompt can go away)
+// `active` re-attaches the watcher when the box appears (e.g. a table opening).
+export function useScrollState(active = true) {
+  const ref = useRef(null); // The scrollable box
+  const [state, setState] = useState({ moreRight: false, moreDown: false, scrolled: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el) return undefined;
+    // Re-check sizes: is the content bigger than the box, and where are we?
+    const update = () => {
+      setState((prev) => {
+        const next = {
+          moreRight: el.scrollLeft + el.clientWidth < el.scrollWidth - 2, // 2px slack for rounding
+          moreDown: el.scrollTop + el.clientHeight < el.scrollHeight - 2,
+          scrolled: prev.scrolled || el.scrollLeft > 24 || el.scrollTop > 24, // Stays true once scrolled
+        };
+        // Only update if something changed, to avoid extra redraws.
+        return next.moreRight === prev.moreRight && next.moreDown === prev.moreDown && next.scrolled === prev.scrolled ? prev : next;
+      });
+    };
+    update(); // Check once now
+    el.addEventListener("scroll", update, { passive: true }); // …on every scroll
+    const ro = new ResizeObserver(update); // …when the box resizes
+    ro.observe(el);
+    // …and when the chart inside it is drawn or redrawn (it arrives after first render).
+    const mo = new MutationObserver(update);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => { el.removeEventListener("scroll", update); ro.disconnect(); mo.disconnect(); };
+  }, [active]);
+
+  return [ref, state];
+}
+
+// Light scrollbars for the dark boxes. Without these, browsers draw a black
+// scrollbar on the near-black background, so people can't see it.
+// Rendered once on the page (see DataViz.jsx).
+export function ScrollbarStyles() {
+  return (
+    <style>{`
+      .dv-scroll { scrollbar-color: rgba(255,252,247,0.55) transparent; scrollbar-width: thin; color-scheme: dark; }
+      .dv-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+      .dv-scroll::-webkit-scrollbar-track { background: transparent; }
+      .dv-scroll::-webkit-scrollbar-thumb { background: rgba(255,252,247,0.55); border-radius: 4px; }
+    `}</style>
+  );
+}
+
+// Small prompt, e.g. "Scroll sideways →". aria-hidden because screen-reader
+// users don't scroll visually; they get the data table instead.
+export function ScrollHint({ children }) {
+  return (
+    <p aria-hidden="true" style={{ ...controlLabel, margin: "0 0 8px", opacity: 0.8 }}>
+      {children}
+    </p>
+  );
+}
+
 // The dark rounded box each chart sits in. If the chart is wider than the
-// screen (phones), the box scrolls sideways rather than crushing the chart.
+// screen (phones), the box scrolls sideways rather than crushing the chart,
+// shows a "Scroll sideways" prompt until the person scrolls, and fades out
+// the right edge so it's clear there's more.
 // `outlined` adds a hairline white border, for charts with no edges of their own.
 export function ChartFrame({ children, label, outlined = false }) {
+  const [scrollRef, { moreRight, scrolled }] = useScrollState();
   return (
-    <div
-      // A labelled region lets screen-reader users jump to / skip each chart.
-      role="region"
-      aria-label={label}
-      // tabIndex lets keyboard users focus the box to scroll it sideways.
-      tabIndex={0}
-      style={{
-        background: INK, // Notebook background colour
-        color: "#FFFFFF", // Axis text colour
-        borderRadius: 8, // Soft corners to match the site's cards
-        border: outlined ? "0.5px solid #FFFFFF" : "none", // Hairline frame when asked for
-        overflowX: "auto", // Sideways scroll if the chart is wider than the box
-        padding: "16px 12px",
-      }}
-    >
-      {children}
+    <div>
+      {/* The prompt sits above the box and only appears when the chart is cut off. */}
+      {moreRight && !scrolled && <ScrollHint>Scroll sideways →</ScrollHint>}
+      {/* position: relative so the fade can sit on top of the box's right edge */}
+      <div style={{ position: "relative" }}>
+        <div
+          ref={scrollRef}
+          className="dv-scroll" // Light scrollbar
+          // A labelled region lets screen-reader users jump to / skip each chart.
+          role="region"
+          aria-label={label}
+          // tabIndex lets keyboard users focus the box to scroll it sideways.
+          tabIndex={0}
+          style={{
+            background: INK, // Notebook background colour
+            color: "#FFFFFF", // Axis text colour
+            borderRadius: 8, // Soft corners to match the site's cards
+            border: outlined ? "0.5px solid #FFFFFF" : "none", // Hairline frame when asked for
+            overflowX: "auto", // Sideways scroll if the chart is wider than the box
+            padding: "16px 12px",
+          }}
+        >
+          {children}
+        </div>
+        {/* Right-edge fade: a hint that the chart continues. Gone at the end. */}
+        {moreRight && (
+          <div
+            aria-hidden="true"
+            style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 40, pointerEvents: "none", borderRadius: "0 8px 8px 0", background: `linear-gradient(to right, transparent, ${INK})` }}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -105,6 +186,7 @@ export const controlLabel = {
 //   id      — unique id, so the button can say which table it opens
 export function DataTable({ caption, columns, rows, id }) {
   const [open, setOpen] = useState(false); // Hidden until asked for
+  const [tableScrollRef, { moreDown, scrolled }] = useScrollState(open); // For the "scroll for more" prompt; watches once the table is open
   return (
     <div style={{ marginTop: 12 }}>
       <button
@@ -121,6 +203,8 @@ export function DataTable({ caption, columns, rows, id }) {
         // tabIndex lets keyboard users focus it and scroll with arrow keys.
         <div
           id={id}
+          ref={tableScrollRef}
+          className="dv-scroll" // Light scrollbar
           tabIndex={0}
           role="region"
           aria-label={`${caption}, scrollable`}
@@ -162,6 +246,10 @@ export function DataTable({ caption, columns, rows, id }) {
             </tbody>
           </table>
         </div>
+      )}
+      {/* Prompt under the table until the person scrolls inside it. */}
+      {open && moreDown && !scrolled && (
+        <div style={{ marginTop: 8 }}><ScrollHint>Scroll inside the table for more ↓</ScrollHint></div>
       )}
     </div>
   );

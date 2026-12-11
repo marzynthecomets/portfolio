@@ -5,7 +5,7 @@
 import SiteNav from "./SiteNav.jsx"; // Site-wide top nav
 import { C, F, useIsMobile } from "./tnsShared.jsx"; // Colours, fonts, phone check
 import { tsSize, tsLead } from "./typeScale.js"; // The site's type scale
-import { INK } from "./dataViz/shared.jsx"; // #201E17, the page and chart background
+import { INK, ScrollbarStyles } from "./dataViz/shared.jsx"; // #201E17, the page and chart background
 import DeathCertificates from "./dataViz/DeathCertificates.jsx";
 import LeadingCauses from "./dataViz/LeadingCauses.jsx";
 import PoetryNetwork from "./dataViz/PoetryNetwork.jsx";
@@ -29,6 +29,8 @@ const SECTIONS = [
   {
     id: "count-the-dead",
     title: "How Do We Count the Dead?",
+    // One-line takeaway for skimmers, shown right under the heading.
+    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
     paragraphs: [
       "The New York City Municipal Archives has been working on digitizing death certificates to provide the city, families, and researchers with scans of historical death certificates. This dataset represents some of the digitized death certificates from 1862 to 1948, organized by county. You’ll see there are still gaps in the dataset where either the records have not yet been digitized or are simply unavailable. Cemeteries did require death certificates before burial so there’s 3.73M rows in the original dataset. This visualization shows only those who died on the 29th of November, which is the day of the month I was born. There is no word in the English language for one who leaves the world when you come in. I wonder who shall arrive as I leave.",
     ],
@@ -48,6 +50,8 @@ const SECTIONS = [
   {
     id: "how-people-die",
     title: "How Do People Die? Or, On Unfairness",
+    // One-line takeaway for skimmers, shown right under the heading.
+    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
     paragraphs: [
       "The Bureau of Vital Statistics and New York City Department of Health and Mental Hygiene collects data on the leading causes of death in New York City. This dataset interested me because, yes, we all have to die, but no one should have to be more likely to die of a certain cause because of who they were born as. This visualization shows the age-adjusted rates of the leading causes of death for different race and ethnic groups, separated by gender, from 2007-2021. This is an examination of unfairness in death, which comes for us all, but shouldn’t come for us unfairly.",
     ],
@@ -59,6 +63,8 @@ const SECTIONS = [
   {
     id: "poet-writes-about-death",
     title: "When A Poet Writes About Death…",
+    // One-line takeaway for skimmers, shown right under the heading.
+    short: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.", // Placeholder: Mars writes this
     paragraphs: [
       "Years ago, I found myself in Chile for work. I had toted along 100 Poems to Break Your Heart by Edward Hirsch. It was an odd choice for a poolside read but I have always loved poetry, to the point where I begged my guide to take me to Pablo Neruda’s house, La Chascona, right after climbing off a grueling 10 hour flight. Hirsch’s book is an anthology of poems about heartbreak, grief and suffering, and in it, he writes about Alfred Lord Tennyson’s In Memoriam, VII from 1848. Alfred Lord Tennyson is the poet with the most poems about death in the Poetry Foundation dataset, with sixteen poems tagged with the theme of “Death.” In Memoriam was written around 15 years after the death of Tennyson’s friend Arthur Hallam. Hallam was just twenty-two when he died.",
       "I find the Poetry Foundation dataset particularly compelling when thinking about death, data and poems. Each poem is tagged with themes, from nature to social commentary about class to infancy. I wanted to know, when Tennyson is writing about death, what else is he writing about?",
@@ -83,15 +89,18 @@ export default function DataViz() {
   const isMobile = useIsMobile(); // true under 900px
   return (
     <div style={{ background: INK, minHeight: "100vh", color: PAGE_TEXT }}>
+      <ScrollbarStyles />{/* Light scrollbars on the dark chart and table boxes */}
       <SiteNav isMobile={isMobile} current="data-viz" />
       <main style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "32px 16px 80px" : "64px 40px 120px" }}>
         {/* Page title and intro */}
         <h1 style={header("h1")}>Death: A Data Poem</h1>
         <p style={{ ...body, marginBottom: isMobile ? 56 : 88 }}>{INTRO}</p>
 
-        {SECTIONS.map(({ id, title, paragraphs, why, whyLabel, source, href, Chart, figure }) => (
+        {SECTIONS.map(({ id, title, short, paragraphs, why, whyLabel, source, href, Chart, figure }) => (
           <section key={id} id={id} aria-labelledby={`${id}-h`} style={{ marginBottom: isMobile ? 72 : 112 }}>
             <h2 id={`${id}-h`} style={header("h2")}>{title}</h2>
+            {/* The skim line: bigger and bolder than body text, so it's the first thing read. */}
+            <p style={{ ...body, fontSize: tsSize("h3"), lineHeight: tsLead("h3"), fontWeight: 600, marginBottom: 20 }}>{short}</p>
             {paragraphs.map((p, i) => <p key={i} style={body}>{p}</p>)}
             {/* "Why this visualization type?" as a bold lead-in, before the chart */}
             <p style={body}>

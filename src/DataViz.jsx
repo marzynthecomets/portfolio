@@ -13,6 +13,9 @@ import PoetryNetwork from "./dataViz/PoetryNetwork.jsx";
 
 // Page colours and header font.
 const PAGE_TEXT = C.sand50; // #FFFCF7
+// TL;DR colour: the death-certificate dots' gold (#FFE2AD), mixed halfway
+// toward the page text colour (#FFFCF7) so it's a little paler.
+const TLDR_COLOR = "#FFEFD2";
 const HEADER_FONT = "'Reenie Beanie', cursive"; // Google font, loaded in index.html
 
 // Reusable text styles for this page.
@@ -137,7 +140,7 @@ export default function DataViz() {
             </p>
             {/* TL;DR right above the chart: what it is, then how to use it (bold). */}
             {/* Whole TL;DR in DM Mono, normal case. */}
-            <p style={{ ...body, fontFamily: F.mono, marginTop: 32, marginBottom: 0 }}>
+            <p style={{ ...body, fontFamily: F.mono, color: TLDR_COLOR, marginTop: 32, marginBottom: 0 }}>
               TL;DR: {tldr.text} <strong style={{ fontWeight: 500 }}>{tldr.how}</strong>
             </p>
             {/* The chart, with a little air below */}

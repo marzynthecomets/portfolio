@@ -136,9 +136,9 @@ export default function DataViz() {
               <strong>{whyLabel ?? "Why this visualization type?"}</strong> {why}
             </p>
             {/* TL;DR right above the chart: what it is, then how to use it (bold). */}
-            <p style={{ ...body, marginTop: 32, marginBottom: 0 }}>
-              <span style={{ fontFamily: F.mono, fontSize: tsSize("small"), letterSpacing: "0.06em", textTransform: "uppercase", marginRight: 8 }}>TL;DR:</span>
-              {tldr.text} <strong>{tldr.how}</strong>
+            {/* Whole TL;DR in DM Mono, normal case. */}
+            <p style={{ ...body, fontFamily: F.mono, marginTop: 32, marginBottom: 0 }}>
+              TL;DR: {tldr.text} <strong style={{ fontWeight: 500 }}>{tldr.how}</strong>
             </p>
             {/* The chart, with a little air below */}
             <div style={{ margin: "16px 0 32px" }}><Chart /></div>

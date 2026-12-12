@@ -136,7 +136,7 @@ function StageCard({ stage, isMobile, onExplore, buttonRef }) {
       {/* Photo in a taped-on snapshot frame */}
       <div style={{ position: "relative", justifySelf: "center", padding: 12, background: "#fff", boxShadow: "0 10px 30px rgba(16,9,76,.14)", transform: "rotate(-2deg)" }}>
         <span aria-hidden="true" style={{ position: "absolute", top: -10, left: "38%", width: 80, height: 22, background: accent, opacity: 0.55, transform: "rotate(4deg)" }} />
-        <Photo src={stage.photo.src} alt={stage.photo.alt} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 240 : 320, height: isMobile ? 280 : 360 }} />
+        <Photo src={stage.photo.src} alt={stage.photo.alt} position={stage.photo.position} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 240 : 320, height: isMobile ? 280 : 360 }} />
       </div>
 
       <div>
@@ -272,7 +272,7 @@ function StageDetail({ stage, isMobile, onClose }) {
           minHeight: isMobile ? 0 : "100vh",
         }}
       >
-        <Photo src={stage.photo.src} alt={stage.photo.alt} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 200 : "100%", maxWidth: 360, height: isMobile ? 220 : 380, borderRadius: 8 }} />
+        <Photo src={stage.photo.src} alt={stage.photo.alt} position={stage.photo.position} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 200 : "100%", maxWidth: 360, height: isMobile ? 220 : 380, borderRadius: 8 }} />
         <div>
           <h2 id="ufk-detail-title" style={{ margin: 0, fontFamily: FONT.display, fontWeight: 500, fontSize: isMobile ? 32 : 44, lineHeight: 1.1, color: INK }}>
             {stage.name}

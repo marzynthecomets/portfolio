@@ -33,7 +33,8 @@ export function Placeholder({ children, height = 160, style }) {
 
 // A photo that shows a placeholder until the real file exists.
 //   <Photo src="/ux-for-kids/kid-preop.jpg" alt="…" label="Kid me, age 4" />
-export function Photo({ src, alt, label, style }) {
+//   position (optional) = CSS object-position, which part stays visible when cropped
+export function Photo({ src, alt, label, style, position }) {
   const [broken, setBroken] = useState(false); // Flips true if the file 404s
   if (broken || !src) {
     return (
@@ -49,7 +50,7 @@ export function Photo({ src, alt, label, style }) {
       src={src}
       alt={alt}
       onError={() => setBroken(true)} // Missing file → swap to the placeholder
-      style={{ display: "block", objectFit: "cover", ...style }}
+      style={{ display: "block", objectFit: "cover", objectPosition: position || "50% 50%", ...style }}
     />
   );
 }

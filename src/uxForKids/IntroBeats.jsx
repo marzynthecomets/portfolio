@@ -8,8 +8,17 @@ import { Photo } from "./Bits.jsx";
 import { useInView } from "./hooks.js";
 import { INK, MUTED, FONT } from "./look.js";
 
+// A snapshot taped beside a sentence (used by the boarding-school beat).
+function Snapshot({ photo }) {
+  return (
+    <figure style={{ margin: 0, padding: 12, background: "#fff", boxShadow: "0 10px 30px rgba(16,9,76,.14)", transform: "rotate(2deg)" }}>
+      <Photo src={photo.src} alt={photo.alt} position={photo.position} label="Photo" style={{ width: 260, height: 390, maxWidth: "70vw" }} />
+    </figure>
+  );
+}
+
 // Which toy goes with which widget name in content.js.
-const WIDGETS = { spirograph: Spirograph, piano: Piano, papers: Papers };
+const WIDGETS = { spirograph: Spirograph, piano: Piano, papers: Papers, photo: Snapshot };
 
 // One beat: a sentence that fades up as it scrolls in, with an optional toy.
 function Beat({ beat, isMobile }) {
@@ -52,7 +61,7 @@ function Beat({ beat, isMobile }) {
       </p>
       {Widget && (
         <div style={{ justifySelf: "center", opacity: seen ? 1 : 0, transition: "opacity 900ms ease 250ms" }}>
-          <Widget />
+          <Widget photo={beat.photo} /> {/* Toys ignore `photo`; the snapshot uses it */}
         </div>
       )}
     </section>

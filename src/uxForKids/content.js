@@ -38,7 +38,10 @@ export const INTRO_BEATS = [
   {
     id: "school",
     text: "When I was nine, my parents sent me to a boarding school in upstate New York. We weren't allowed much. I had to leave my stuffed animals at home.",
-    widget: null, // Plain sentence, no toy beside it
+    widget: "photo", // A snapshot beside the sentence
+    // Photo 13 from the family folder (on or before Aug 2005).
+    // TODO(Mars): alt text below is a plain placeholder description; edit as you like.
+    photo: { src: "/ux-for-kids/kid-boarding.jpg", alt: "Mars as a kid in a white dress, sitting in a room with tall windows" },
   },
   {
     id: "spirograph",
@@ -95,8 +98,10 @@ export const STAGES = [
     id: "preop",
     name: "Preoperational", // Headline in the detail view
     ages: "Ages 2–7",
-    // TODO(Mars): photo at public/ux-for-kids/kid-preop.jpg, plus alt text.
-    photo: { src: "/ux-for-kids/kid-preop.jpg", alt: "" },
+    // Photo 1 from the family folder: Feb 19, 2002, age 4–5.
+    // position = which part of the photo stays in view when it's cropped to fit.
+    // TODO(Mars): check the alt text.
+    photo: { src: "/ux-for-kids/kid-preop.jpg", alt: "Mars at about four, in pink, grinning with arms out", position: "55% 30%" },
     // TODO(Mars): the annotations around your photo on the timeline card.
     // Format: { icon: "speaker", text: "…" }. Empty shows a TODO slot.
     notes: [],
@@ -186,8 +191,9 @@ export const STAGES = [
     id: "concrete",
     name: "Concrete Operational",
     ages: "Ages 7–11",
-    // TODO(Mars): photo at public/ux-for-kids/kid-concrete.jpg, plus alt text.
-    photo: { src: "/ux-for-kids/kid-concrete.jpg", alt: "" },
+    // Photo 11 from the family folder: Feb 23, 2005 at Disney World, age 7–8.
+    // TODO(Mars): check the alt text.
+    photo: { src: "/ux-for-kids/kid-concrete.jpg", alt: "Mars at about seven, wearing a foam Statue of Liberty crown in a Disney World shop", position: "48% 35%" },
     notes: [], // TODO(Mars): annotations around your photo
     tabs: {
       // Concrete Op deck, slides 3, 4 and 7.
@@ -260,8 +266,9 @@ export const STAGES = [
     id: "formal",
     name: "Formal Operational",
     ages: "Ages 11–14+",
-    // TODO(Mars): photo at public/ux-for-kids/kid-formal.jpg, plus alt text.
-    photo: { src: "/ux-for-kids/kid-formal.jpg", alt: "" },
+    // Selfie from around 2010, age 12–13.
+    // TODO(Mars): check the alt text.
+    photo: { src: "/ux-for-kids/kid-formal.jpg", alt: "Mars at about twelve, in a close-up selfie with a friend", position: "50% 40%" },
     notes: [], // TODO(Mars): annotations around your photo
     tabs: {
       // Formal Op deck, slide 4. Design lines are the deck's "In our game" lines.

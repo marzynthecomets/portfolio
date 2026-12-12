@@ -414,8 +414,8 @@ export const STUDIOS = [
         "But our team are all from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the “word gap” for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
       ],
     ],
-    // TODO(Mars): Little Lingo goes here once the Figma Make code is in the repo.
-    embed: { url: null, frame: "tablet", title: "Little Lingo" },
+    // Published Figma Make site, loaded in the tablet frame on tap.
+    embed: { url: "https://water-idea-66931028.figma.site/", frame: "tablet", title: "Little Lingo" },
   },
   {
     id: "concrete",

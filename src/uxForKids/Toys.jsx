@@ -78,9 +78,6 @@ export function Spirograph() {
     for (let y = 40; y < SIZE; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SIZE, y); ctx.stroke(); }
     ctx.strokeStyle = "#F3B6BE"; // The pink margin line
     ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(34, SIZE); ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.font = `26px ${FONT.hand}`;
-    ctx.fillText("Dear Mom,", 42, 32); // The letter home
     state.current.t = 0;
   };
 
@@ -125,7 +122,7 @@ export function Spirograph() {
           if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); advance(0.8); }
         }}
         role="img"
-        aria-label="A letter home on lined paper. Drag across it, or press space, to draw a spirograph flower."
+        aria-label="Lined letter paper. Drag across it, or press space, to draw a spirograph."
         style={{
           width: SIZE,
           height: SIZE,
@@ -286,21 +283,8 @@ export function Piano() {
 // PAPERS
 // ===========================================================================
 
-// What's written on each sheet. Short scraps of a kid's school week.
-const SHEETS = [
-  "Spelling: necessary, rhythm",
-  "Long division p. 42",
-  "Scales: C, G, D major",
-  "Book report",
-  "Latin vocab",
-  "Times tables 7–9",
-  "Practice log ✓✓✓✗",
-  "Map quiz",
-  "Cursive: Q, Z",
-  "Science fair notes",
-  "Hymn no. 214",
-  "Grammar: diagram it",
-];
+// Twelve blank ruled sheets. (Strings only serve as React keys; nothing is written on them.)
+const SHEETS = Array.from({ length: 12 }, (_, i) => `sheet-${i}`);
 
 export function Papers() {
   const boxRef = useRef(null); // The area the papers live in
@@ -382,7 +366,7 @@ export function Papers() {
         onPointerDown={(e) => { track(e); if (e.pointerType !== "mouse") scatter(); }}
         tabIndex={0}
         role="button"
-        aria-label="A pile of homework. Move your pointer through it, or press Enter, to scatter the papers."
+        aria-label="A pile of papers. Move your pointer through it, or press Enter, to scatter them."
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scatter(); } }}
         style={{ position: "relative", width: 320, height: 280, maxWidth: "100%", cursor: "grab", outlineOffset: 4 }}
       >
@@ -414,7 +398,6 @@ export function Papers() {
                 willChange: "transform",
               }}
             >
-              {label}
             </div>
           );
         })}

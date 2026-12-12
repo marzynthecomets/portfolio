@@ -94,7 +94,7 @@ function Embed({ embed, accent, isMobile }) {
           {live ? (
             <iframe
               src={embed.url}
-              title={embed.title}
+              title={`${embed.title} prototype`}
               loading="lazy"
               allow="autoplay; clipboard-write" // Lets the game play sound and copy room codes
               style={{ width: "100%", height: "100%", border: 0, display: "block" }}
@@ -102,7 +102,7 @@ function Embed({ embed, accent, isMobile }) {
           ) : (
             <button type="button" onClick={() => setLive(true)} className="ufk-play" style={{ "--accent": accent }}>
               <span aria-hidden="true" style={{ fontSize: 40 }}>▶</span>
-              <span>Play {embed.title.replace(" prototype", "")}</span>
+              <span>Play {embed.title}</span>
             </button>
           )}
         </div>
@@ -169,9 +169,13 @@ export default function VerbStudio({ isMobile }) {
         <p style={{ margin: "0 0 4px", fontFamily: FONT.display, fontWeight: 700, fontSize: isMobile ? 48 : 96, lineHeight: 1, color: INK, letterSpacing: "-0.02em" }}>
           {VERB.word}
         </p>
-        <p style={{ margin: "0 0 20px", fontFamily: FONT.mono, fontSize: 15, color: MUTED }}>{VERB.pronunciation}</p>
-        <Typewriter text={VERB.definition} start={seen} />
-        <p style={{ margin: "12px 0 0", fontFamily: FONT.mono, fontSize: 12, color: MUTED }}>— {VERB.source}</p>
+        {VERB.pronunciation && <p style={{ margin: "0 0 20px", fontFamily: FONT.mono, fontSize: 15, color: MUTED }}>{VERB.pronunciation}</p>}
+        {VERB.definition ? (
+          <Typewriter text={VERB.definition} start={seen} />
+        ) : (
+          <Placeholder height={90} style={{ marginTop: 20, maxWidth: 640 }}>Dictionary definition<br />TODO(Mars): add VERB.definition in content.js</Placeholder>
+        )}
+        {VERB.source && <p style={{ margin: "12px 0 0", fontFamily: FONT.mono, fontSize: 12, color: MUTED }}>— {VERB.source}</p>}
         <p style={{ margin: "72px 0 0", fontFamily: FONT.display, fontSize: isMobile ? 24 : 34, lineHeight: 1.25, color: INK, maxWidth: "26ch" }}>
           {VERB.question}
         </p>

@@ -140,7 +140,10 @@ function StageCard({ stage, isMobile, onExplore, buttonRef }) {
       </div>
 
       <div>
-        {/* The three annotations, each with a small animated icon */}
+        {/* The annotations, each with a small animated icon. Empty → TODO slot. */}
+        {stage.notes.length === 0 && (
+          <Placeholder height={120} style={{ marginBottom: 28 }}>Photo annotations<br />TODO(Mars): add notes in content.js</Placeholder>
+        )}
         <ul style={{ listStyle: "none", margin: "0 0 28px", padding: 0, display: "grid", gap: 16 }}>
           {stage.notes.map((n) => (
             <li key={n.text} style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: FONT.hand, fontSize: isMobile ? 26 : 30, lineHeight: 1.05, color: INK }}>
@@ -156,7 +159,7 @@ function StageCard({ stage, isMobile, onExplore, buttonRef }) {
           className="ufk-explore"
           style={{ "--accent": accent }}
         >
-          Explore {stage.name} →
+          Explore
         </button>
       </div>
     </div>
@@ -301,9 +304,9 @@ function StageDetail({ stage, isMobile, onClose }) {
         {/* Column headers so the two halves of each row are clear */}
         {!isMobile && pairs.length > 0 && (
           <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "1fr 32px 1fr", gap: 16, marginBottom: 12, fontFamily: FONT.mono, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: MUTED }}>
-            <span>Kids at this stage…</span>
+            <span>{TABS.find((t) => t.id === tab).label} Considerations</span>
             <span />
-            <span>So design should…</span>
+            <span>{TABS.find((t) => t.id === tab).label} Consideration in Design</span>
           </div>
         )}
 
@@ -351,7 +354,11 @@ function PairRow({ pair, index, isMobile }) {
         <span style={{ transform: hover ? "scale(1.08)" : "none", transition: "transform 200ms" }}>
           <Icon name={pair.icon} size={44} />
         </span>
-        <p style={{ margin: 0, fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK }}>{pair.kid}</p>
+        <p style={{ margin: 0, fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK }}>
+          {/* Optional bold term in front, e.g. "Abstract reasoning" */}
+          {pair.term && <strong style={{ fontWeight: 700 }}>{pair.term}: </strong>}
+          {pair.kid}
+        </p>
       </div>
 
       {/* The arrow between them (points down on phones) */}
@@ -359,14 +366,20 @@ function PairRow({ pair, index, isMobile }) {
         <path className="ufk-arrow" d="M4 16h22M19 9l7 7-7 7" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animationDelay: `${delay + 200}ms` }} />
       </svg>
 
-      {/* Design half: tinted with the stage color, with its own entrance */}
-      <div className="ufk-design-in" style={{ animationDelay: `${delay + 320}ms`, display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 12, background: "color-mix(in srgb, var(--accent) 18%, white)" }}>
-        <span aria-hidden="true" className="ufk-spark">✦</span>
-        <p style={{ margin: 0, fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK, fontWeight: 500 }}>
-          <span className="sr-only">Design consideration: </span>
-          {pair.design}
-        </p>
-      </div>
+      {/* Design half: tinted with the stage color, with its own entrance.
+          `design` can be one line, several lines, or null (no line yet → TODO slot). */}
+      {pair.design == null ? (
+        <Placeholder height={0} style={{ padding: 16, borderRadius: 12 }}>TODO(Mars): design line</Placeholder>
+      ) : (
+        <div className="ufk-design-in" style={{ animationDelay: `${delay + 320}ms`, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, padding: 16, borderRadius: 12, background: "color-mix(in srgb, var(--accent) 18%, white)" }}>
+          {[].concat(pair.design).map((line) => ( // [].concat turns a single string into a one-item list
+            <p key={line} style={{ margin: 0, display: "flex", gap: 12, alignItems: "baseline", fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK, fontWeight: 500 }}>
+              <span aria-hidden="true" className="ufk-spark">✦</span>
+              <span><span className="sr-only">Design consideration: </span>{line}</span>
+            </p>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

@@ -1,45 +1,49 @@
 // All the words on the UX for Kids reflection page (#/ux-for-kids) live here,
 // so copy edits never mean digging through layout code.
 //
+// RULE FOR THIS FILE: every sentence here is Mars's, copied from the outline
+// (ux_for_kids_reflection.pdf) or the three studio decks. Nothing is invented.
+// Where there's nothing to copy yet, the value is empty or null and the page
+// shows a dashed "TODO" slot instead.
+//
 // HOW TO FIND THINGS YOU STILL NEED TO WRITE:
-//   Search this file for "TODO(Mars)". Every placeholder is marked that way,
-//   and the page shows a dashed "placeholder" box wherever one is still empty.
+//   Search this file for "TODO(Mars)".
 //
 // HOW THE STAGE DATA WORKS:
 //   Each stage has three tabs (cognitive, physical, socioemotional).
-//   Each tab is a list of PAIRS: { icon, kid, design }.
-//     icon   = which animated icon to show (names match ICONS in Icons.jsx)
-//     kid    = the developmental fact ("what a kid at this stage is like")
-//     design = the design consideration that follows from it
-//     draft  = true when Claude wrote the design half because the deck had no
-//              matching line. Read those ones closely and rewrite in your voice.
+//   Each tab is a list of PAIRS: { icon, term, kid, design }.
+//     icon   = which animated icon to show (names match DRAW in Icons.jsx)
+//     term   = optional bold label in front of the kid text (e.g. "Abstract reasoning")
+//     kid    = the developmental consideration, from the deck
+//     design = the matching design line(s) from the deck: a string, a list of
+//              strings, or null when the deck has no design line for it yet
+//              (null shows a TODO slot on the page)
 
 // ---------------------------------------------------------------------------
 // Page-level text
 // ---------------------------------------------------------------------------
 
 export const PAGE = {
-  // Shown in the browser tab and as the nav item label.
-  title: "Forgetting How to Play", // Working title. Rename freely.
-  // Small label above the title.
-  eyebrow: "Curiosity Corner · UX Design for Kids, Fall 2026",
+  // TODO(Mars): page title. This also shows as the nav label and browser tab.
+  title: "UX for Kids Reflection",
+  eyebrow: "Curiosity Corner", // Small label above the title
 };
 
 // ---------------------------------------------------------------------------
-// Opening scrollytelling beats, in order. `widget` says which interactive
-// piece sits beside the sentence (see IntroBeats.jsx).
+// Opening scrollytelling beats, from the outline. `widget` says which
+// interactive piece sits beside the sentence (see IntroBeats.jsx).
 // ---------------------------------------------------------------------------
 
 export const INTRO_BEATS = [
   {
-    id: "school", // Used as the React key and the anchor id
-    text: "When I was nine, my parents sent me to a boarding school in upstate New York. We weren’t allowed much. I had to leave my stuffed animals at home.",
+    id: "school",
+    text: "When I was nine, my parents sent me to a boarding school in upstate New York. We weren't allowed much. I had to leave my stuffed animals at home.",
     widget: null, // Plain sentence, no toy beside it
   },
   {
     id: "spirograph",
-    text: "The only toy I had was a spirograph and my coloring pencils. I’d use it to draw on the letters I’d send home.",
-    widget: "spirograph", // Drag (or press a key) to draw a spirograph curve
+    text: "The only toy I had was a spirograph and my coloring pencils. I'd use it to draw on the letters I'd send home.",
+    widget: "spirograph", // Drag (or press space) to draw a spirograph curve
   },
   {
     id: "piano",
@@ -49,7 +53,7 @@ export const INTRO_BEATS = [
   {
     id: "study",
     text: "I studied.",
-    widget: "papers", // A pile of papers that scatter from the pointer
+    widget: "papers", // A pile of blank papers that scatter from the pointer
   },
   {
     id: "forgot",
@@ -58,20 +62,18 @@ export const INTRO_BEATS = [
   },
 ];
 
-// The "cute / fun / flashy" sentence is built in pieces so each word can get
-// its own texture. `kidPhoto` shows when someone hovers "what it was like to be a kid".
+// The "cute / fun / flashy" sentence, split so each word gets its own texture.
 export const CUTE_FUN_FLASHY = {
   before: "When you forget how to play and ",
   hoverPhrase: "what it was like to be a kid", // Hover or tap reveals the photo
   middle: ", it’s easy to think that designing for kids just means designing ",
   words: [
-    { word: "cute", texture: "furry" }, // Pettable, fuzzy letters
-    { word: "fun", texture: "plastic" }, // Shiny, bouncy toy plastic
-    { word: "flashy", texture: "chroma" }, // Sci-fi chroma split + pixels
+    { word: "cute", texture: "furry" }, // Pettable hair texture
+    { word: "fun", texture: "plastic" }, // Shiny plastic and bouncy
+    { word: "flashy", texture: "chroma" }, // Sci-fi chroma and pixels
   ],
   after: " things.",
-  // TODO(Mars): drop a photo of kid you at public/ux-for-kids/kid-hover.jpg
-  // and fill in the alt text describing it.
+  // TODO(Mars): photo at public/ux-for-kids/kid-hover.jpg, plus alt text.
   kidPhoto: { src: "/ux-for-kids/kid-hover.jpg", alt: "" },
 };
 
@@ -93,86 +95,90 @@ export const STAGES = [
     id: "preop",
     name: "Preoperational", // Headline in the detail view
     ages: "Ages 2–7",
-    // TODO(Mars): photo of you around 4–5 at public/ux-for-kids/kid-preop.jpg, plus alt text.
+    // TODO(Mars): photo at public/ux-for-kids/kid-preop.jpg, plus alt text.
     photo: { src: "/ux-for-kids/kid-preop.jpg", alt: "" },
-    // Little annotations pinned around the photo on the timeline card.
-    // Short on purpose: a glance, not a lecture.
-    notes: [
-      { icon: "speaker", text: "Talks nonstop, can’t read yet" },
-      { icon: "tap", text: "Taps big, can’t aim small" },
-      { icon: "parallel", text: "Plays next to you, not with you" },
-    ],
+    // TODO(Mars): the annotations around your photo on the timeline card.
+    // Format: { icon: "speaker", text: "…" }. Empty shows a TODO slot.
+    notes: [],
     tabs: {
+      // Pre-Op deck, slides 3 (considerations) and 4 (in design).
       cognitive: [
-        // From Pre-Op deck, slides 3–4.
         {
           icon: "symbol",
-          kid: "Can think symbolically: a picture or a word can stand for a real thing.",
-          design: "Use skeuomorphic, non-abstract icons, like a rubber eraser for “erase.”",
+          kid: "Can think symbolically and representationally",
+          design: "Skeuomorphic, non-abstract icons, i.e: a rubber eraser to represent an erase function",
         },
         {
           icon: "memory",
-          kid: "Reason from what they can see, with very limited working memory.",
-          design: "Keep instructions and gameplay simple: one idea at a time.",
+          kid: "Reason from what they can perceive, but have very limited working memory",
+          design: "Simplistic instructions and gameplay for limited working memory",
         },
         {
           icon: "speaker",
-          kid: "Are building language fast, but most can’t read yet.",
-          design: "Narrate out loud and back it up with visual cues like highlighting and pulsing.",
+          kid: "Are developing language skills but may not yet be literate",
+          design: "Audio narration and clear visual guidance and cues for preliterate players",
         },
         {
           icon: "ripple",
-          kid: "Learn by poking at the world to see what happens: cause and effect.",
-          design: "Give clear, immediate feedback on every tap so cause and effect is obvious.",
-        },
-        {
-          icon: "compass",
-          kid: "Learn through experimentation, not instructions.",
-          design: "Leave room for discovery, experimentation and autonomy.",
+          kid: "Learn through experimentation, cause and effect",
+          design: [
+            "Clear and immediate feedback to show cause-and-effect and help with learning gameplay",
+            "Provide opportunities for discovery, experimentation and autonomy",
+          ],
         },
         {
           icon: "undo",
-          kid: "Struggle with reversibility: something changed can’t be changed back, in their minds.",
-          design: "Avoid actions that cause destructive or irreversible changes.",
-          // Deck had this line on the Physical slide; moved here because it answers reversibility.
+          kid: "Struggle with conservation, classification, centration, and reversability",
+          design: null, // TODO(Mars): the deck has no design line for this one
+        },
+        {
+          icon: "mirror",
+          kid: "Are egocentric, and struggle to understand other perspectives",
+          design: null, // TODO(Mars): or move to Socioemotional
+        },
+        {
+          icon: "parallel",
+          kid: "Primarily engage in parallel play, not cooperative play, with others",
+          design: null, // TODO(Mars): or move to Socioemotional
         },
       ],
+      // Pre-Op deck, slides 5 and 6.
       physical: [
-        // From Pre-Op deck, slides 5–6.
         {
           icon: "fingertip",
-          kid: "Haven’t developed fine motor control yet.",
-          design: "Make touch targets and controls large.",
+          kid: "Have not yet fully developed fine motor control skills",
+          design: "Large touch targets and controls to accommodate a lack of precision",
         },
         {
           icon: "wobble",
-          kid: "Have gross motor skills, but are still clumsy.",
-          design: "Add forgiving margins around touch targets in case of error.",
-        },
-        {
-          icon: "target",
-          kid: "Struggle with hand-eye coordination. Some are better at tapping, some at dragging.",
-          design: "Support both tapping (including tap-to-place) and dragging.",
-        },
-        {
-          icon: "swipe",
-          kid: "Can drag, but not for long durations or distances.",
-          design: "If you use drag, keep it short in time and distance.",
+          kid: "Have developed general gross motor skills, but are still clumsy",
+          design: [
+            "Forgiving margins around touch targets in case of error",
+            "Avoid actions that can result in destructive or irreversible changes",
+          ],
         },
         {
           icon: "grip",
-          kid: "Can’t easily coordinate both hands, so the holding hand taps things by accident.",
-          design: "Put key buttons out of the way of where kids grip the tablet.",
+          kid: "Cannot yet easily coordinate the use of both hands at once",
+          design: "Placement of key buttons out of the way where a kid can accidentally tap",
+        },
+        {
+          icon: "target",
+          kid: "Struggle with hand-eye coordination",
+          design: "Both tapping, including tap-to-place, and dragging for flexibility of interaction",
+        },
+        {
+          icon: "swipe",
+          kid: "Can tap (without precision), swipe, and drag but cannot drag for long durations. May be able to do one better than the other",
+          design: "If enabling drag, only have drag for short durations and distances",
         },
         {
           icon: "turtle",
-          kid: "Have slower physical reaction times.",
-          design: "Don’t ask for speed: skip timers and quick-reaction challenges.",
-          draft: true, // Claude wrote this design line; the deck had no match.
+          kid: "Have slower physical reaction times",
+          design: null, // TODO(Mars): the deck has no design line for this one
         },
       ],
-      // TODO(Mars): you said you'd write this tab. Same shape as above:
-      // { icon, kid, design }. Icons that might fit: "parallel", "mirror", "heart", "puppet".
+      // TODO(Mars): you're writing this tab. Same shape: { icon, kid, design }.
       socioemotional: [],
     },
   },
@@ -180,92 +186,72 @@ export const STAGES = [
     id: "concrete",
     name: "Concrete Operational",
     ages: "Ages 7–11",
-    // TODO(Mars): photo of you around 9 at public/ux-for-kids/kid-concrete.jpg, plus alt text.
+    // TODO(Mars): photo at public/ux-for-kids/kid-concrete.jpg, plus alt text.
     photo: { src: "/ux-for-kids/kid-concrete.jpg", alt: "" },
-    notes: [
-      { icon: "sort", text: "Loves sorting, rules and collections" },
-      { icon: "keyboard", text: "Can aim, still types slowly" },
-      { icon: "heart", text: "Best friends and fairness matter" },
-    ],
+    notes: [], // TODO(Mars): annotations around your photo
     tabs: {
+      // Concrete Op deck, slides 3, 4 and 7.
       cognitive: [
-        // From Concrete Op deck, slides 3, 4 and 7.
         {
           icon: "gears",
-          kid: "Begin reasoning logically, as long as the information is concrete.",
+          term: "Logical thinking",
+          kid: "Begin reasoning through problems using concrete information.",
           design: "Present information in clear, organized steps.",
         },
         {
           icon: "sort",
-          kid: "Can classify: group objects and ideas by what they share.",
-          design: "Let kids compare, sort and categorize.",
+          term: "Classification",
+          kid: "Can group objects and ideas based on shared characteristics.",
+          design: "Allow children to compare, sort, and categorize.",
         },
         {
           icon: "steps",
-          kid: "Understand order, patterns and sequences.",
-          design: "Explain events and ideas in an order they can follow.",
+          term: "Sequencing",
+          kid: "Understand order, patterns, and steps.",
+          design: "Explain events and ideas in an understandable order",
         },
         {
           icon: "domino",
+          term: "Cause and effect",
           kid: "Recognize how actions lead to outcomes.",
-          design: "Make the link between an action and its outcome visible.",
+          design: "Make relationships between actions and outcomes visible.",
+        },
+        {
+          icon: "undo",
+          term: "Reversibility",
+          kid: "Understand that some actions can be undone or reversed.",
+          design: null, // TODO(Mars): the deck has no design line for this one
         },
         {
           icon: "symbol",
-          kid: "Still find abstract concepts hard without something concrete to hang them on.",
-          design: "Use visual examples to explain anything unfamiliar.",
+          kid: "At this stage, children are increasingly capable of processing information, recognizing patterns, and solving problems. However, abstract concepts can still be challenging without something concrete to relate them to.",
+          design: "Use visual examples to explain unfamiliar concepts.",
         },
       ],
+      // Concrete Op deck, slide 5.
       physical: [
-        // From Concrete Op deck, slide 5.
         {
           icon: "fingertip",
-          kid: "Have more developed fine motor skills and navigate with more precision.",
-          design: "Use clearly identifiable buttons and controls that are easy to tap.",
-        },
-        {
-          icon: "swipe",
-          kid: "Still get tripped up by complex gestures.",
-          design: "Avoid unnecessarily complicated gestures.",
+          kid: "Children around age nine generally have more developed fine motor skills and can navigate digital interfaces with greater precision.",
+          design: ["Use clearly identifiable buttons and controls.", "Make interactive elements easy to tap and manipulate."],
         },
         {
           icon: "keyboard",
-          kid: "Type slowly, and a lot of typing creates friction.",
-          design: "Balance typing with visual choices and other ways to take part.",
-        },
-        {
-          icon: "turtle",
-          kid: "Can still be slowed down by interaction speed.",
-          design: "Don’t make kids race the interface; give them time to act.",
-          draft: true,
+          kid: "However, interaction speed, complex gestures, and extensive typing may still create friction.",
+          design: ["Avoid unnecessarily complicated gestures.", "Balance typing with visual choices and other ways to participate."],
         },
       ],
+      // Concrete Op deck, slide 6.
       socioemotional: [
-        // From Concrete Op deck, slides 6 and 15.
         {
           icon: "heart",
-          kid: "Place more importance on friendships and group participation.",
-          design: "Encourage collaboration and shared participation.",
-        },
-        {
-          icon: "scales",
-          kid: "Care a lot about fairness.",
-          design: "Support turn-taking and respectful interaction.",
+          kid: "Children become increasingly aware of other people's perspectives and begin to place greater importance on friendships, group participation, and fairness.",
+          design: ["Encourage collaboration and shared participation.", "Support turn-taking and respectful interaction."],
         },
         {
           icon: "bubbles",
-          kid: "Are starting to see other people’s perspectives.",
-          design: "Create a welcoming space where different perspectives are valued.",
-        },
-        {
-          icon: "palette",
-          kid: "Want to express their own ideas, not always in words.",
-          design: "Give kids ways to express themselves through visual choices, actions and words.",
-        },
-        {
-          icon: "crowd",
-          kid: "Feel social pressure and can misread other people’s intentions.",
-          design: "Don’t make taking part depend on popularity or spending.",
+          kid: "They are developing the ability to consider different viewpoints, although social pressure and interpreting others' intentions can still be challenging.",
+          design: ["Give children opportunities to express their own ideas.", "Create a welcoming environment where different perspectives are valued."],
         },
       ],
     },
@@ -274,92 +260,120 @@ export const STAGES = [
     id: "formal",
     name: "Formal Operational",
     ages: "Ages 11–14+",
-    // TODO(Mars): photo of you around 12–13 at public/ux-for-kids/kid-formal.jpg, plus alt text.
+    // TODO(Mars): photo at public/ux-for-kids/kid-formal.jpg, plus alt text.
     photo: { src: "/ux-for-kids/kid-formal.jpg", alt: "" },
-    notes: [
-      { icon: "bubbles", text: "Argues for fun, thinks in “what ifs”" },
-      { icon: "phone", text: "Lives on their phone" },
-      { icon: "eye", text: "Feels like everyone’s watching" },
-    ],
+    notes: [], // TODO(Mars): annotations around your photo
     tabs: {
+      // Formal Op deck, slide 4. Design lines are the deck's "In our game" lines.
       cognitive: [
-        // From Formal Op deck, slide 4. The deck's "In our game" lines were
-        // generalized into design principles here.
         {
           icon: "cloud",
-          kid: "Can reason abstractly about ideas beyond their own experience.",
-          design: "Offer questions with no single right answer.",
+          term: "Abstract reasoning",
+          kid: "Explore opinions and ideas beyond their own experience.",
+          design: "Debate takes with no single right answer.",
         },
         {
           icon: "branch",
+          term: "Hypothetical thinking",
           kid: "Ask “what if?” and imagine other outcomes.",
-          design: "Ask them to picture the other side, like defending or roasting a take.",
+          design: "“Defend it or roast it” means picturing the other side.",
         },
         {
           icon: "scales",
-          kid: "Can evaluate arguments and question assumptions.",
-          design: "Let them judge the reasoning itself, not just pick a winner.",
+          term: "Critical thinking",
+          kid: "Evaluate arguments and question assumptions.",
+          design: ["Weak / Solid / Airtight votes rate the reasoning.", "Voting can be swayed or reinforced by how the players argue."],
         },
         {
           icon: "mirror",
-          kid: "Can think about their own thinking.",
-          design: "Show them how their beliefs compare with other people’s.",
+          term: "Metacognition",
+          kid: "Reflect on their own thoughts, beliefs and choices.",
+          design: "The unmasking shows how others beliefs and arguments might differ from your own.",
+        },
+        {
+          icon: "bubbles",
+          term: "Perspective-taking",
+          kid: "Recognize viewpoints that differ from their own.",
+          design: "Anonymous chat separates the idea from the person.",
         },
         {
           icon: "eye",
-          kid: "Adolescent egocentrism: new self-awareness feels like everyone is watching.",
-          design: "Start anonymous to lower the stakes, then unmask to keep people accountable.",
+          term: "Adolescent egocentrism",
+          kid: "New self-awareness comes with heightened self-consciousness and a sense that everyone is watching.",
+          design: "That’s why every take and argument starts anonymous. But the unmasking then keeps people accountable after.",
         },
       ],
+      // Formal Op deck, slides 8 ("What teen usability research found" → "What we did") and 9.
       physical: [
-        // From Formal Op deck, slides 8 and 9.
         {
           icon: "phone",
           kid: "Phones are their main device. Tiny targets, dropdowns and drag-and-drop frustrate them.",
-          design: "Go mobile-first, with big full-width buttons.",
+          design: "Mobile-first portrait screens, big full-width buttons, tap and drag controls.",
         },
         {
           icon: "steps",
-          kid: "Read less willingly than adults.",
-          design: "Use short chunks and plain language: one rule per card.",
+          kid: "They read less willingly than adults. Short chunks and plain language work best.",
+          design: "One rule per onboarding card. Takes and replies are chat-length.",
         },
         {
           icon: "turtle",
-          kid: "Are impatient, give up fast and blame the product.",
-          design: "Give every step one clear next action.",
-        },
-        {
-          icon: "brain",
-          kid: "Still have a maturing prefrontal cortex (until the mid-to-late 20s), so self-regulation is a work in progress.",
-          design: "Build in natural stopping points.",
-        },
-      ],
-      socioemotional: [
-        // From Formal Op deck, slides 6, 7, 10 and 12.
-        {
-          icon: "palette",
-          kid: "Are exploring identity, and care more about looks and style.",
-          design: "Let them express style through an avatar, never a selfie, with a full range of skin tones and hair.",
-        },
-        {
-          icon: "heart",
-          kid: "Friends become a main source of connection and influence.",
-          design: "Center friends you already know: private rooms, no strangers.",
+          kid: "They’re impatient and give up fast, and they blame the product, not themselves.",
+          design: "Every step has one clear next action: Lock it in, Judgement time, Next.",
         },
         {
           icon: "crowd",
-          kid: "Take bigger risks when peers are watching, and are sensitive to rejection.",
-          design: "Reward speaking up and arguing well, not popularity.",
+          kid: "They hate being talked down to and want control over what they share.",
+          design: "Witty, teen-voiced copy. Private rooms by default; you choose who joins.",
+        },
+        {
+          icon: "brain",
+          kid: "Unlike younger kids, 11–14 year olds navigate digital interfaces on their own. But their brains are still maturing, so we can’t assume adult-level decision-making or self-regulation.",
+          design: null, // TODO(Mars): the deck has no design line for this one
+        },
+        {
+          icon: "phone",
+          kid: "Teens credit games with problem-solving skills and new friendships, but also report harassment and lost sleep.",
+          design: "Meet them in the format they already love, games with friends, and practice speaking up before the big platforms, with built-in stopping points.",
+        },
+      ],
+      // Formal Op deck, slides 6, 7, 10, 12 and 13.
+      socioemotional: [
+        {
+          icon: "palette",
+          term: "Identity development",
+          kid: "Exploring beliefs, values, interests and style. Young teens also care more about looks and clothes.",
+          design: ["Avatars let kids express style without a selfie.", "See yourself in it: 10 skin tones, textured hair, your own style."],
+        },
+        {
+          icon: "heart",
+          term: "Peer relationships",
+          kid: "Friends become key sources of connection, support and influence, as the brain’s social areas change.",
+          design: "Friends, not followers: Practice before the big platforms.",
         },
         {
           icon: "scales",
-          kid: "Are questioning old beliefs and building their own sense of right and wrong.",
-          design: "Judge ideas, never people, and keep the topics low-stakes.",
+          term: "Values and fairness",
+          kid: "Questioning old beliefs and building a stronger sense of right and wrong.",
+          design: "Silly topics, anonymous takes and secret votes on arguments, never on people.",
+        },
+        {
+          icon: "bubbles",
+          term: "Social awareness",
+          kid: "Getting better at understanding others’ feelings and putting their own into words.",
+          design: null, // TODO(Mars): the deck has no design line for this one
+        },
+        {
+          icon: "crowd",
+          kid: "When teens know peers are watching, they take bigger risks and reward areas of the brain light up.",
+          design: [
+            "Takes stay anonymous and votes are secret until the tally, so players argue what they actually think.",
+            "Names come out only at the reveal, and bricks reward speaking up and arguing well, not being popular.",
+          ],
         },
         {
           icon: "shield",
-          kid: "Push back on controlling monitoring and hide more under it.",
-          design: "Build safety in by design instead of surveillance.",
+          kid: "In a study of 945 adolescents, supportive monitoring went with kids being more open. Controlling monitoring went with more hiding.",
+          design: "Safety by design, not surveillance: private friend rooms, no strangers, no adult reading over shoulders.",
         },
       ],
     },
@@ -367,18 +381,18 @@ export const STAGES = [
 ];
 
 // ---------------------------------------------------------------------------
-// Verb Studio
+// Verb Studio (from the outline)
 // ---------------------------------------------------------------------------
 
 export const VERB = {
   heading: "Entering the Verb Studio",
   lead: "Our verb was:",
   word: "Communicate",
-  // Typed out like a typewriter. Merriam-Webster sense 2a.
-  // TODO(Mars): double-check the wording against the dictionary you want to cite.
-  pronunciation: "com·mu·ni·cate · verb",
-  definition: "to transmit information, thought, or feeling so that it is satisfactorily received or understood",
-  source: "Merriam-Webster",
+  // Typed out like a typewriter.
+  // TODO(Mars): paste the dictionary definition you want, and its source.
+  pronunciation: "",
+  definition: "",
+  source: "",
   question: "But what does communication look like at these stages?",
 };
 
@@ -387,46 +401,42 @@ export const VERB = {
 export const STUDIOS = [
   {
     id: "preop",
-    stage: "Preoperational Stage",
+    stage: "Pre-operational Stage",
     project: "Little Lingo",
-    team: "with Alaa Shihab and Debodyuti Biswas",
+    team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada", // As credited on the deck
     paragraphs: [
       [
-        "We took inspiration from the incredible language learning and brain development that happens in this stage. It’s like ",
+        "We took inspiration from the incredible language-learning and brain development that happens in this stage. It’s like ",
         { sparkle: "magic" },
-        " how young children learn. So many of the products for this stage are educational, like interactive picture books designed to teach pre-reading, math and even STEM concepts.",
+        " how young children learn. So many of the products for this stage are educational, like interactive picture books designed to teach pre-reading, math, and even STEM concepts.",
       ],
       [
-        "But our team all come from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the “word gap” for kids from bilingual families like ours who are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
+        "But our team are all from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the “word gap” for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
       ],
     ],
     // TODO(Mars): Little Lingo goes here once the Figma Make code is in the repo.
-    embed: { url: null, frame: "tablet", title: "Little Lingo prototype" },
+    embed: { url: null, frame: "tablet", title: "Little Lingo" },
   },
   {
     id: "concrete",
     stage: "Concrete Operational Stage",
     project: "Faerie Charm",
-    team: "with Alaa Shihab and Debodyuti Biswas",
-    // TODO(Mars): your Concrete Op copy.
-    paragraphs: [],
-    // TODO(Mars): paste the deployed Faerie Charm URL if there is one.
-    embed: { url: null, frame: "tablet", title: "Faerie Charm prototype" },
+    team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
+    paragraphs: [], // TODO(Mars): your Concrete Op copy
+    embed: { url: null, frame: "tablet", title: "Faerie Charm" }, // TODO(Mars): deployed URL, if any
   },
   {
     id: "formal",
     stage: "Formal Operational Stage",
     project: "Hot Take Court",
-    team: "with Alaa Shihab and Debodyuti Biswas",
-    // TODO(Mars): your Formal Op copy.
-    paragraphs: [],
-    embed: { url: "https://hot-take-court-khaki.vercel.app", frame: "phone", title: "Hot Take Court prototype" },
+    team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
+    paragraphs: [], // TODO(Mars): your Formal Op copy
+    embed: { url: "https://hot-take-court-khaki.vercel.app", frame: "phone", title: "Hot Take Court" },
   },
 ];
 
-// TODO(Mars): your closing, "Your Own Take." What surprised you, what changed
-// your mind. An array of paragraphs; empty shows a placeholder box.
+// TODO(Mars): your closing. An array of paragraphs; empty shows a TODO slot.
 export const CLOSING = {
-  heading: "", // e.g. something that loops back to remembering how to play
+  heading: "",
   paragraphs: [],
 };

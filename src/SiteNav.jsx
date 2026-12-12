@@ -16,7 +16,7 @@ export const RESEARCH = [
 ];
 // Curiosity Corner: class reflections and experiments.
 export const CURIOSITY = [
-  { route: "ux-for-kids", label: "Forgetting How to Play", href: "#/ux-for-kids" },
+  { route: "ux-for-kids", label: "UX for Kids Reflection", href: "#/ux-for-kids" },
 ];
 const MENUS = [
   { label: "Design", items: CASE_STUDIES },

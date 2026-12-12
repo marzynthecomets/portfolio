@@ -47,59 +47,82 @@ export default function Stages({ isMobile }) {
         {STAGES_LEAD}
       </h2>
 
-      {/* ---- The track: three stops on a line, with a real range slider on top ---- */}
-      <div style={{ position: "relative", margin: "0 auto 40px", maxWidth: 820 }}>
-        {/* Stage names under the stops. Clicking one jumps the slider there. */}
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${STAGES.length}, 1fr)`, marginTop: 8 }}>
-          {STAGES.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setIndex(i)}
-              aria-pressed={i === index}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: "8px 4px",
-                textAlign: i === 0 ? "left" : i === STAGES.length - 1 ? "right" : "center",
-                fontFamily: FONT.mono,
-                fontSize: isMobile ? 11 : 13,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                color: i === index ? INK : MUTED,
-                fontWeight: i === index ? 500 : 400,
-              }}
-            >
-              {s.name}
-              <br />
-              <span style={{ textTransform: "none", letterSpacing: 0 }}>{s.ages}</span>
-            </button>
+      {isMobile ? (
+        // ---- Phones: a vertical timeline. All three stages stacked on a line,
+        //      so stage names can be big instead of squeezed into one row. ----
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, position: "relative" }}>
+          {/* The vertical line the stops sit on */}
+          <span aria-hidden="true" style={{ position: "absolute", left: 11, top: 8, bottom: 8, width: 4, borderRadius: 2, background: INK }} />
+          {STAGES.map((s) => (
+            <li key={s.id} style={{ "--accent": ACCENT[s.id], position: "relative", paddingLeft: 44, marginBottom: 64 }}>
+              {/* The stop: a dot in the stage color */}
+              <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 6, width: 26, height: 26, borderRadius: 999, background: ACCENT[s.id], border: `3px solid ${INK}`, boxSizing: "border-box" }} />
+              <StageCard
+                stage={s}
+                isMobile
+                onExplore={() => setOpenId(s.id)}
+                buttonRef={(el) => { exploreRefs.current[s.id] = el; }}
+              />
+            </li>
           ))}
-        </div>
-        {/* The slider itself. Styled in STAGES_CSS so the thumb takes the stage color. */}
-        <input
-          className="ufk-slider"
-          type="range"
-          min={0}
-          max={STAGES.length - 1}
-          step={1}
-          value={index}
-          onChange={(e) => setIndex(Number(e.target.value))}
-          aria-label="Developmental stage"
-          aria-valuetext={`${stage.name}, ${stage.ages}`} // Screen readers hear the name, not "1"
-          style={{ "--accent": ACCENT[stage.id], width: "100%" }}
-        />
-      </div>
+        </ol>
+      ) : (
+        <>
+          {/* ---- Desktop: three stops on a line, with a real range slider on top ---- */}
+          <div style={{ position: "relative", margin: "0 auto 40px", maxWidth: 820 }}>
+            {/* Stage names above the stops. Clicking one jumps the slider there. */}
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${STAGES.length}, 1fr)`, marginTop: 8 }}>
+              {STAGES.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-pressed={i === index}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "8px 4px",
+                    textAlign: i === 0 ? "left" : i === STAGES.length - 1 ? "right" : "center",
+                    fontFamily: FONT.mono,
+                    fontSize: 13,
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                    color: i === index ? INK : MUTED,
+                    fontWeight: i === index ? 500 : 400,
+                  }}
+                >
+                  {s.name}
+                  <br />
+                  <span style={{ textTransform: "none", letterSpacing: 0 }}>{s.ages}</span>
+                </button>
+              ))}
+            </div>
+            {/* The slider itself. Styled in STAGES_CSS so the thumb takes the stage color. */}
+            <input
+              className="ufk-slider"
+              type="range"
+              min={0}
+              max={STAGES.length - 1}
+              step={1}
+              value={index}
+              onChange={(e) => setIndex(Number(e.target.value))}
+              aria-label="Developmental stage"
+              aria-valuetext={`${stage.name}, ${stage.ages}`} // Screen readers hear the name, not "1"
+              style={{ "--accent": ACCENT[stage.id], width: "100%" }}
+            />
+          </div>
 
-      {/* ---- The card for the chosen stage ---- */}
-      <StageCard
-        key={stage.id} // Remount on change so the entrance animation replays
-        stage={stage}
-        isMobile={isMobile}
-        onExplore={() => setOpenId(stage.id)}
-        buttonRef={(el) => { exploreRefs.current[stage.id] = el; }}
-      />
+          {/* ---- The card for the chosen stage ---- */}
+          <StageCard
+            key={stage.id} // Remount on change so the entrance animation replays
+            stage={stage}
+            isMobile={false}
+            onExplore={() => setOpenId(stage.id)}
+            buttonRef={(el) => { exploreRefs.current[stage.id] = el; }}
+          />
+        </>
+      )}
 
       {openId && (
         <StageDetail
@@ -117,7 +140,19 @@ export default function Stages({ isMobile }) {
   );
 }
 
-// The photo with annotations, plus EXPLORE.
+// A photo in a white polaroid frame with a strip of stage-colored tape.
+// Used on the timeline cards and in the stage detail view.
+function Polaroid({ stage, width, height, tilt = -2 }) {
+  return (
+    <div style={{ position: "relative", padding: 12, paddingBottom: 40, background: "#fff", boxShadow: "0 10px 30px rgba(16,9,76,.14)", transform: `rotate(${tilt}deg)`, width: "fit-content" }}>
+      {/* The tape: a translucent strip of the stage color across the top edge */}
+      <span aria-hidden="true" style={{ position: "absolute", top: -10, left: "38%", width: 80, height: 22, background: ACCENT[stage.id], opacity: 0.55, transform: "rotate(4deg)" }} />
+      <Photo src={stage.photo.src} alt={stage.photo.alt} position={stage.photo.position} label={`Kid me · ${stage.name}`} style={{ width, height, maxWidth: "100%" }} />
+    </div>
+  );
+}
+
+// The photo, the stage name and ages, and EXPLORE.
 function StageCard({ stage, isMobile, onExplore, buttonRef }) {
   const accent = ACCENT[stage.id];
   return (
@@ -127,41 +162,53 @@ function StageCard({ stage, isMobile, onExplore, buttonRef }) {
         "--accent": accent,
         display: "grid",
         gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 360px) 1fr",
-        gap: isMobile ? 24 : 48,
+        gap: isMobile ? 20 : 48,
         alignItems: "center",
         maxWidth: 900,
         margin: "0 auto",
       }}
     >
-      {/* Photo in a taped-on snapshot frame */}
-      <div style={{ position: "relative", justifySelf: "center", padding: 12, background: "#fff", boxShadow: "0 10px 30px rgba(16,9,76,.14)", transform: "rotate(-2deg)" }}>
-        <span aria-hidden="true" style={{ position: "absolute", top: -10, left: "38%", width: 80, height: 22, background: accent, opacity: 0.55, transform: "rotate(4deg)" }} />
-        <Photo src={stage.photo.src} alt={stage.photo.alt} position={stage.photo.position} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 240 : 320, height: isMobile ? 280 : 360 }} />
+      {/* On phones the name comes first, big, right beside its dot on the line */}
+      {isMobile && <StageName stage={stage} isMobile />}
+
+      <div style={{ justifySelf: isMobile ? "start" : "center" }}>
+        <Polaroid stage={stage} width={isMobile ? 240 : 320} height={isMobile ? 280 : 360} />
       </div>
 
       <div>
-        {/* The annotations, each with a small animated icon. Empty → TODO slot. */}
-        {stage.notes.length === 0 && (
-          <Placeholder height={120} style={{ marginBottom: 28 }}>Photo annotations<br />TODO(Mars): add notes in content.js</Placeholder>
+        {!isMobile && <StageName stage={stage} />}
+        {/* Photo annotations, only if any are written in content.js */}
+        {stage.notes.length > 0 && (
+          <ul style={{ listStyle: "none", margin: "0 0 28px", padding: 0, display: "grid", gap: 16 }}>
+            {stage.notes.map((n) => (
+              <li key={n.text} style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: FONT.hand, fontSize: isMobile ? 26 : 30, lineHeight: 1.05, color: INK }}>
+                <Icon name={n.icon} size={40} />
+                {n.text}
+              </li>
+            ))}
+          </ul>
         )}
-        <ul style={{ listStyle: "none", margin: "0 0 28px", padding: 0, display: "grid", gap: 16 }}>
-          {stage.notes.map((n) => (
-            <li key={n.text} style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: FONT.hand, fontSize: isMobile ? 26 : 30, lineHeight: 1.05, color: INK }}>
-              <Icon name={n.icon} size={40} />
-              {n.text}
-            </li>
-          ))}
-        </ul>
         <button
           ref={buttonRef}
           type="button"
           onClick={onExplore}
           className="ufk-explore"
           style={{ "--accent": accent }}
+          aria-label={`Explore ${stage.name}`} // Several EXPLORE buttons on phones; say which one
         >
           Explore
         </button>
       </div>
+    </div>
+  );
+}
+
+// Stage name + ages heading on the cards.
+function StageName({ stage, isMobile }) {
+  return (
+    <div style={{ marginBottom: isMobile ? 0 : 24 }}>
+      <h3 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 500, fontSize: isMobile ? 32 : 40, lineHeight: 1.1, color: INK }}>{stage.name}</h3>
+      <p style={{ margin: "6px 0 0", fontFamily: FONT.mono, fontSize: isMobile ? 18 : 16, color: MUTED }}>{stage.ages}</p>
     </div>
   );
 }
@@ -272,7 +319,8 @@ function StageDetail({ stage, isMobile, onClose }) {
           minHeight: isMobile ? 0 : "100vh",
         }}
       >
-        <Photo src={stage.photo.src} alt={stage.photo.alt} position={stage.photo.position} label={`Kid me · ${stage.name}`} style={{ width: isMobile ? 200 : "100%", maxWidth: 360, height: isMobile ? 220 : 380, borderRadius: 8 }} />
+        {/* Same taped polaroid as the timeline card */}
+        <Polaroid stage={stage} width={isMobile ? 220 : 320} height={isMobile ? 250 : 360} tilt={-3} />
         <div>
           <h2 id="ufk-detail-title" style={{ margin: 0, fontFamily: FONT.display, fontWeight: 500, fontSize: isMobile ? 32 : 44, lineHeight: 1.1, color: INK }}>
             {stage.name}

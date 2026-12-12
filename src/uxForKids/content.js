@@ -430,7 +430,8 @@ export const STUDIOS = [
     project: "Faerie Charm",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
     paragraphs: [], // TODO(Mars): your Concrete Op copy
-    embed: { url: null, frame: "tablet", title: "Faerie Charm" }, // TODO(Mars): deployed URL, if any
+    // Live on GitHub Pages (marzynthecomets/faeriecharm). Built for phones, so it gets the phone frame.
+    embed: { url: "https://marzynthecomets.github.io/faeriecharm/", frame: "phone", title: "Faerie Charm" },
   },
   {
     id: "formal",

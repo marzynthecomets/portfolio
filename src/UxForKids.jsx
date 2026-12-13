@@ -11,7 +11,7 @@ import { useEffect } from "react"; // Runs page setup (the tab title)
 import SiteNav from "./SiteNav.jsx"; // Site-wide top nav
 import { useIsMobile } from "./tnsShared.jsx"; // True under 900px wide
 import { PAGE } from "./uxForKids/content.js";
-import IntroBeats, { INTRO_CSS, FurFilter } from "./uxForKids/IntroBeats.jsx";
+import IntroBeats, { INTRO_CSS } from "./uxForKids/IntroBeats.jsx";
 import Stages, { STAGES_CSS } from "./uxForKids/Stages.jsx";
 import VerbStudio, { VERB_CSS } from "./uxForKids/VerbStudio.jsx";
 import { ICON_CSS } from "./uxForKids/Icons.jsx";
@@ -31,7 +31,6 @@ export default function UxForKids() {
     <main style={{ background: PAPER, color: INK, minHeight: "100vh", overflowX: "hidden" }}>
       {/* All of this page's CSS, gathered from each piece */}
       <style>{ICON_CSS + INTRO_CSS + STAGES_CSS + VERB_CSS}</style>
-      <FurFilter />
       <SiteNav isMobile={isMobile} current="ux-for-kids" />
 
       {/* Title block: small, so the story starts almost right away */}

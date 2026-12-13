@@ -65,15 +65,16 @@ export const INTRO_BEATS = [
   },
 ];
 
-// The "cute / fun / flashy" sentence, split so each word gets its own texture.
+// The "cute / fun / flashy" sentence. The three words show as 3D letters
+// (their look is set in Words3D.jsx); this list is what screen readers hear.
 export const CUTE_FUN_FLASHY = {
   before: "When you forget how to play and ",
   hoverPhrase: "what it was like to be a kid", // Hover or tap reveals the photo
   middle: ", it’s easy to think that designing for kids just means designing ",
   words: [
-    { word: "cute", texture: "furry" }, // Pettable hair texture
-    { word: "fun", texture: "plastic" }, // Shiny plastic and bouncy
-    { word: "flashy", texture: "chroma" }, // Sci-fi chroma and pixels
+    { word: "cute" }, // Pink clay
+    { word: "fun" }, // Orange toy plastic
+    { word: "flashy" }, // Purple chrome
   ],
   after: " things.",
   // TODO(Mars): photo at public/ux-for-kids/kid-hover.jpg, plus alt text.

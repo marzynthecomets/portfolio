@@ -1,11 +1,12 @@
 // The opening scrollytelling: one sentence per screen, each with a toy beside
-// it, ending on the "cute, fun, flashy" sentence with textured words.
+// it, ending on the "cute, fun, flashy" sentence with 3D words.
 
 import { useState } from "react";
 import { INTRO_BEATS, CUTE_FUN_FLASHY } from "./content.js";
 import { Spirograph, Piano, Papers } from "./Toys.jsx";
 import { Photo } from "./Bits.jsx";
 import { useInView } from "./hooks.js";
+import Words3D from "./Words3D.jsx";
 import { INK, MUTED, FONT } from "./look.js";
 
 // A snapshot taped beside a sentence (used by the boarding-school beat).
@@ -119,60 +120,43 @@ function KidPhrase({ text, photo }) {
   );
 }
 
-// A word with a texture you can play with.
-function TexturedWord({ word, texture }) {
-  const [petted, setPetted] = useState(0); // Counts strokes on the furry word, to fluff it
-  return (
-    <span
-      className={`ufk-tex ufk-${texture}`} // All the look lives in INTRO_CSS below
-      data-text={word} // The chroma effect copies the word from here
-      tabIndex={0}
-      onPointerMove={texture === "furry" ? () => setPetted((n) => (n + 1) % 60) : undefined}
-      style={texture === "furry" ? { "--fluff": 2 + (petted % 20) / 5 } : undefined}
-    >
-      {word}
-    </span>
-  );
-}
-
+// The sentence ends on "cute, fun and flashy," shown as a 3D lockup
+// (see Words3D.jsx), then "things." on its own line underneath.
 export function CuteFunFlashy({ isMobile }) {
   const [ref, seen] = useInView({ threshold: 0.4 });
   const c = CUTE_FUN_FLASHY;
+  // Shared text style for the two halves of the sentence.
+  const sentence = {
+    margin: 0,
+    fontFamily: FONT.display,
+    fontSize: isMobile ? 28 : 44,
+    lineHeight: 1.35,
+    color: INK,
+    opacity: seen ? 1 : 0, // Fades in when scrolled to
+    transition: "opacity 700ms ease",
+  };
   return (
     <section
       ref={ref}
       style={{
         minHeight: "85vh",
         display: "flex",
-        alignItems: "center",
+        flexDirection: "column", // Sentence, then the 3D words, then "things."
+        justifyContent: "center",
         padding: isMobile ? "48px 20px" : "64px",
         maxWidth: 1100,
         margin: "0 auto",
       }}
     >
-      <p
-        style={{
-          margin: 0,
-          fontFamily: FONT.display,
-          fontSize: isMobile ? 28 : 44,
-          lineHeight: 1.35,
-          color: INK,
-          opacity: seen ? 1 : 0,
-          transition: "opacity 700ms ease",
-        }}
-      >
+      <p style={sentence}>
         {c.before}
         <KidPhrase text={c.hoverPhrase} photo={c.kidPhoto} />
-        {c.middle}
-        {c.words.map((w, i) => (
-          <span key={w.word}>
-            <TexturedWord {...w} />
-            {/* Commas between words, "and" before the last one */}
-            {i < c.words.length - 2 ? ", " : i === c.words.length - 2 ? " and " : ""}
-          </span>
-        ))}
-        {c.after}
+        {c.middle.trimEnd() /* Drop the trailing space before the 3D words */}
+        {/* Screen readers can't see the 3D words, so they read them here instead */}
+        <span className="ufk-sr"> {c.words.map((w) => w.word).join(", ").replace(/, (?=[^,]*$)/, " and ")}</span>
       </p>
+      <Words3D isMobile={isMobile} />
+      <p style={{ ...sentence, textAlign: "right" }}>{c.after.trim()}</p>
     </section>
   );
 }
@@ -189,8 +173,7 @@ export default function IntroBeats({ isMobile }) {
   );
 }
 
-// The textures and the flicker, as plain CSS. The fur uses an SVG filter
-// (FurFilter, rendered once on the page) to rough up the letter edges.
+// The flicker, the hidden screen-reader text and the Caprasimo font, as plain CSS.
 export const INTRO_CSS = `
 @keyframes ufk-pop { from { opacity: 0; transform: translate(-50%, 6px) rotate(-3deg) scale(.9); } }
 
@@ -201,64 +184,13 @@ export const INTRO_CSS = `
   30% { opacity: .3; } 34% { opacity: .8; } 50% { opacity: .15; } 55% { opacity: .5; } 100% { opacity: .22; }
 }
 
-.ufk-tex { display: inline-block; outline-offset: 4px; padding: 0 .04em; }
+/* Caprasimo, used by the flat fallback of the 3D words (the 3D reads the same file). */
+@font-face { font-family: Caprasimo; src: url(/ux-for-kids/Caprasimo-Regular.ttf) format("truetype"); font-display: swap; }
 
-/* CUTE: pink, fuzzy edges. Petting (moving over it) fluffs the fur. */
-.ufk-furry {
-  color: #F49AC1;
-  filter: url(#ufk-fur);
-  text-shadow: 0 0 1px #E077A6, 0 0 calc(var(--fluff, 2) * 1px) #F9C6DD;
-  cursor: grab;
-  transition: text-shadow 200ms;
-}
-
-/* FUN: glossy toy plastic with a highlight, and it bounces when you touch it. */
-.ufk-plastic {
-  font-weight: 700;
-  background: linear-gradient(180deg, #FFE16B 0%, #FFB21E 48%, #F28A00 52%, #FFC43A 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 1px #C96B00;
-  filter: drop-shadow(0 3px 0 #C96B00);
-  cursor: pointer;
-}
-.ufk-plastic:hover, .ufk-plastic:focus-visible { animation: ufk-bounce 700ms cubic-bezier(.3,1.6,.5,1); }
-@keyframes ufk-bounce { 0% { transform: translateY(0) scale(1,1); } 20% { transform: translateY(0) scale(1.15,.8); } 45% { transform: translateY(-.35em) scale(.92,1.1); } 70% { transform: translateY(0) scale(1.06,.94); } 100% { transform: none; } }
-
-/* FLASHY: sci-fi chroma split, pixel stepping, glitches harder on hover. */
-.ufk-chroma {
-  position: relative; color: ${INK}; font-family: 'Space Mono', monospace; letter-spacing: .02em;
-  text-shadow: -2px 0 #FF2BD6, 2px 0 #00E5FF;
-  animation: ufk-chroma 2.4s steps(6) infinite;
-}
-.ufk-chroma::after {
-  content: attr(data-text); position: absolute; inset: 0;
-  color: transparent; text-shadow: none;
-  background: repeating-linear-gradient(0deg, rgba(0,229,255,.0) 0 3px, rgba(0,229,255,.35) 3px 4px);
-  -webkit-background-clip: text; background-clip: text; pointer-events: none;
-}
-.ufk-chroma:hover, .ufk-chroma:focus-visible { animation-duration: .5s; }
-@keyframes ufk-chroma {
-  0%, 100% { text-shadow: -2px 0 #FF2BD6, 2px 0 #00E5FF; }
-  33% { text-shadow: 3px 1px #FF2BD6, -3px -1px #00E5FF; transform: translateX(1px); }
-  66% { text-shadow: -1px -2px #FF2BD6, 1px 2px #00E5FF; transform: translateX(-1px); }
-}
+/* Hidden from sight, still read by screen readers. */
+.ufk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .ufk-flicker { animation: none; opacity: .3; }
-  .ufk-chroma, .ufk-plastic:hover { animation: none; }
 }
 `;
-
-// The SVG filter that makes the fur. Rendered once, invisibly.
-export function FurFilter() {
-  return (
-    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-      <filter id="ufk-fur" x="-10%" y="-20%" width="120%" height="140%">
-        {/* Fine noise, like hair */}
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="noise" />
-        {/* Push the letter edges around by that noise */}
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" />
-      </filter>
-    </svg>
-  );
-}

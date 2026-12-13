@@ -98,10 +98,10 @@ export const STAGES = [
     id: "preop",
     name: "Preoperational", // Headline in the detail view
     ages: "Ages 2–7",
-    // Photo 1 from the family folder: Feb 19, 2002, age 4–5.
+    // Photo 2 from the family folder: Mar 9, 2002, age 4–5.
     // position = which part of the photo stays in view when it's cropped to fit.
     // TODO(Mars): check the alt text.
-    photo: { src: "/ux-for-kids/kid-preop.jpg", alt: "Mars at about four, in pink, grinning with arms out", position: "55% 30%" },
+    photo: { src: "/ux-for-kids/kid-preop.jpg", alt: "Mars at about four, in pink, holding a bunch of carnations", position: "50% 38%" },
     // TODO(Mars): the annotations around your photo on the timeline card.
     // Format: { icon: "speaker", text: "…" }. Empty shows a TODO slot.
     notes: [],

@@ -13,56 +13,66 @@ import { useReducedMotion, useInView } from "./hooks.js";
 // SPIROGRAPH
 // ===========================================================================
 
-// A few gear setups. R = big ring, r = small wheel, d = pen hole distance.
-// Different ratios give different flower shapes.
+// Gear setups, in "300px canvas" units (scaled up to the real canvas size).
+// R = big ring, r = small wheel, d = pen hole distance.
+// `loops` = how many times the pen goes around before the curve closes
+// (r ÷ greatest common divisor of R and r). Drawing stops there, so every
+// pattern finishes as a complete flower instead of trailing off.
 const GEARS = [
-  { R: 96, r: 35, d: 52 },
-  { R: 96, r: 60, d: 40 },
-  { R: 96, r: 21, d: 48 },
-  { R: 96, r: 52, d: 66 },
+  { R: 96, r: 36, d: 50, loops: 3 },
+  { R: 96, r: 60, d: 40, loops: 5 },
+  { R: 96, r: 40, d: 56, loops: 5 },
+  { R: 96, r: 56, d: 46, loops: 7 },
 ];
 // Colored pencil shades, picked to feel like a kid's pencil box.
 const PENCILS = ["#E8505B", "#3B82C4", "#2E9E5B", "#F2A93B", "#8B6CFF"];
 
 export function Spirograph() {
   const canvasRef = useRef(null); // The drawing surface
-  const state = useRef({ t: 0, last: null, gear: 0, pencil: 0 }); // Pen position, not React state (no re-renders mid-stroke)
-  const [gearIndex, setGearIndex] = useState(0); // Which gear is shown in the label
-  const SIZE = 300; // CSS pixels; the canvas is drawn sharper on retina screens
+  // Pen state lives in a ref, not React state, so drawing never triggers re-renders.
+  const state = useRef({ t: 0, last: null, gear: 0, pencil: 0, auto: null });
+  const [gearIndex, setGearIndex] = useState(0); // Which gear the button label shows
+  const [done, setDone] = useState(false); // True once the current flower is complete
+  const SIZE = 400; // CSS pixels: a third bigger than the first version (300)
+  const SCALE = SIZE / 300; // Gear numbers above are written for 300px
 
-  // Point on the curve at angle t (the hypotrochoid formula).
+  // Point on the curve at angle t (the hypotrochoid formula), scaled to the canvas.
   const point = (t, g) => {
     const k = g.R - g.r;
     return [
-      SIZE / 2 + k * Math.cos(t) + g.d * Math.cos((k / g.r) * t),
-      SIZE / 2 + k * Math.sin(t) - g.d * Math.sin((k / g.r) * t),
+      SIZE / 2 + SCALE * (k * Math.cos(t) + g.d * Math.cos((k / g.r) * t)),
+      SIZE / 2 + SCALE * (k * Math.sin(t) - g.d * Math.sin((k / g.r) * t)),
     ];
   };
 
-  // Draw from the current t forward by `amount` radians.
+  // Draw from the current t forward by `amount` radians, stopping at the end of the curve.
   const advance = (amount) => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const s = state.current;
     const g = GEARS[s.gear];
+    const end = 2 * Math.PI * g.loops; // Where this curve closes
+    if (s.t >= end) return; // Already finished
     ctx.strokeStyle = PENCILS[s.pencil];
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.globalAlpha = 0.75; // Slightly see-through, like pencil on paper
     ctx.lineCap = "round";
     ctx.beginPath();
     let [x, y] = point(s.t, g);
     ctx.moveTo(x, y);
-    const step = 0.03; // Small steps keep the curve smooth
-    for (let a = 0; a < amount; a += step) {
-      s.t += step;
+    const step = 0.025; // Small steps keep the curve smooth
+    const target = Math.min(end, s.t + amount);
+    while (s.t < target) {
+      s.t = Math.min(target, s.t + step);
       [x, y] = point(s.t, g);
       // A tiny wobble makes it look hand-drawn instead of plotted.
-      ctx.lineTo(x + (Math.random() - 0.5) * 0.6, y + (Math.random() - 0.5) * 0.6);
+      ctx.lineTo(x + (Math.random() - 0.5) * 0.7, y + (Math.random() - 0.5) * 0.7);
     }
     ctx.stroke();
+    if (s.t >= end) setDone(true); // Flower complete: the button invites a new gear
   };
 
-  // Set up the canvas once: sharp on retina, ruled like letter paper.
+  // Blank ruled letter paper, sharp on retina screens.
   const resetPaper = () => {
     const c = canvasRef.current;
     if (!c) return;
@@ -71,35 +81,49 @@ export function Spirograph() {
     c.height = SIZE * dpr;
     const ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // Draw in CSS pixels from here on
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "#FFFDF6"; // Warm notebook paper
     ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.strokeStyle = "#D6E4F5"; // Pale blue ruled lines
     ctx.lineWidth = 1;
-    for (let y = 40; y < SIZE; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SIZE, y); ctx.stroke(); }
+    for (let y = 52; y < SIZE; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SIZE, y); ctx.stroke(); }
     ctx.strokeStyle = "#F3B6BE"; // The pink margin line
-    ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(34, SIZE); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(44, SIZE); ctx.stroke();
     state.current.t = 0;
+    setDone(false);
   };
 
-  useEffect(resetPaper, []); // Paint the paper on first load
+  useEffect(() => {
+    resetPaper(); // Paint the paper on first load
+    return () => cancelAnimationFrame(state.current.auto); // Stop any auto-draw when leaving
+  }, []);
 
-  // Dragging: every pixel the pointer moves turns the gear a little.
+  // MOUSE: just hovering draws. Every pixel the pointer travels turns the gear a little.
+  // TOUCH: a finger can't hover, so a tap plays the rest of the flower by itself
+  // (and the page can still scroll past the letter).
   const onMove = (e) => {
+    if (e.pointerType !== "mouse") return;
     const s = state.current;
-    if (s.last == null) return; // Only while pressed
-    const dist = Math.hypot(e.clientX - s.last[0], e.clientY - s.last[1]);
+    if (s.last) advance(Math.hypot(e.clientX - s.last[0], e.clientY - s.last[1]) * 0.07);
     s.last = [e.clientX, e.clientY];
-    advance(dist * 0.06);
   };
-  const onDown = (e) => {
-    e.currentTarget.setPointerCapture(e.pointerId); // Keep tracking even if the finger slides off
-    state.current.last = [e.clientX, e.clientY];
+  const onLeave = () => { state.current.last = null; };
+  const autoDraw = () => {
+    const s = state.current;
+    cancelAnimationFrame(s.auto);
+    const tick = () => {
+      advance(0.12); // About 7 radians a second at 60fps
+      const g = GEARS[s.gear];
+      if (s.t < 2 * Math.PI * g.loops) s.auto = requestAnimationFrame(tick);
+    };
+    s.auto = requestAnimationFrame(tick);
   };
-  const onUp = () => { state.current.last = null; };
+  const onDown = (e) => { if (e.pointerType !== "mouse") autoDraw(); };
 
   // Swap to the next gear and pencil, and start a fresh sheet.
   const newGear = () => {
     const s = state.current;
+    cancelAnimationFrame(s.auto);
     s.gear = (s.gear + 1) % GEARS.length;
     s.pencil = (s.pencil + 1) % PENCILS.length;
     setGearIndex(s.gear);
@@ -107,36 +131,36 @@ export function Spirograph() {
   };
 
   return (
-    <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+    <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
       <canvas
         ref={canvasRef}
         width={SIZE}
         height={SIZE}
-        onPointerDown={onDown}
         onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        // Keyboard: focus the letter and press arrow keys or space to draw.
+        onPointerLeave={onLeave}
+        onPointerDown={onDown}
+        // Keyboard: focus the letter and press space, Enter or an arrow to draw.
         tabIndex={0}
         onKeyDown={(e) => {
-          if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); advance(0.8); }
+          if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); advance(1); }
         }}
         role="img"
-        aria-label="Lined letter paper. Drag across it, or press space, to draw a spirograph."
+        aria-label="Lined letter paper. Hover over it, tap it, or press space to draw a spirograph."
         style={{
           width: SIZE,
           height: SIZE,
           maxWidth: "100%",
+          aspectRatio: "1 / 1", // Stays square when squeezed on small phones
           borderRadius: 4,
           boxShadow: "0 1px 2px rgba(16,9,76,.12), 0 12px 32px rgba(16,9,76,.10)",
           cursor: "crosshair",
-          touchAction: "none", // Stops the page from scrolling while a finger draws
+          touchAction: "pan-y", // Fingers can still scroll the page past it
           transform: "rotate(-2deg)", // A letter lying a little crooked on the desk
         }}
       />
       <figcaption style={{ display: "flex", gap: 12, alignItems: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>
-        <span>Drag to draw</span>
-        <button type="button" onClick={newGear} style={smallButton}>
+        <span>Hover to draw</span>
+        <button type="button" onClick={newGear} style={{ ...smallButton, ...(done ? { background: PENCILS[(state.current.pencil + 1) % PENCILS.length], color: "#fff", borderColor: "transparent" } : null) }}>
           New gear ({gearIndex + 1}/{GEARS.length})
         </button>
       </figcaption>
@@ -280,15 +304,21 @@ export function Piano() {
 }
 
 // ===========================================================================
-// PAPERS
+// PAPERS (with a paper airplane)
 // ===========================================================================
 
-// Twelve blank ruled sheets. (Strings only serve as React keys; nothing is written on them.)
-const SHEETS = Array.from({ length: 12 }, (_, i) => `sheet-${i}`);
+// Fourteen blank ruled sheets. (Strings only serve as React keys; nothing is written on them.)
+const SHEETS = Array.from({ length: 14 }, (_, i) => `sheet-${i}`);
+const BOX_W = 440; // Size of the area the pile lives in
+const BOX_H = 380;
+const SHEET_W = 140; // Each sheet
+const SHEET_H = 92;
+const PLANE = 0; // Which sheet folds itself into the airplane
 
 export function Papers() {
   const boxRef = useRef(null); // The area the papers live in
-  const sheetRefs = useRef([]); // Each paper's DOM node, moved directly for speed
+  const sheetRefs = useRef([]); // Each sheet's DOM node, moved directly for speed
+  const planeRef = useRef(null); // The airplane's DOM node
   const reduced = useReducedMotion();
   const [watchRef, visible] = useInView({ once: false, threshold: 0.1 }); // Only animate while on screen
 
@@ -296,27 +326,49 @@ export function Papers() {
   const sim = useRef(null);
   if (!sim.current) {
     sim.current = SHEETS.map((_, i) => {
-      // Start in a loose pile near the middle.
-      const hx = 150 + Math.cos(i * 2.4) * 40 + (i % 3) * 8;
-      const hy = 130 + Math.sin(i * 1.7) * 30 + (i % 4) * 6;
+      // Start in a loose pile near the middle of the box.
+      const hx = BOX_W / 2 + Math.cos(i * 2.4) * 60 + (i % 3) * 10;
+      const hy = BOX_H / 2 + Math.sin(i * 1.7) * 45 + (i % 4) * 8;
       return { x: hx, y: hy, vx: 0, vy: 0, hx, hy, rot: (i * 37) % 30 - 15 };
     });
   }
+  // The airplane: where it is, which way it points, and whether it's flying.
+  // fold goes 0 → 1 as the sheet turns into a plane (and back when it lands).
+  const plane = useRef({ x: 0, y: 0, angle: 0, flying: false, fold: 0 });
   const pointer = useRef(null); // Where the pointer is inside the box, or null
 
   useEffect(() => {
     if (reduced || !visible) return undefined; // Still pile when motion is off or off-screen
     let raf;
     const tick = () => {
-      const box = boxRef.current?.getBoundingClientRect();
+      const pl = plane.current;
+      const home = sim.current[PLANE];
+
+      // ---- Move the airplane ----
+      pl.flying = !!pointer.current; // It flies while the pointer is in the box
+      const target = pl.flying ? pointer.current : [home.x, home.y]; // Chase the pointer, or glide home
+      const px = pl.x;
+      const py = pl.y;
+      pl.x += (target[0] - pl.x) * 0.12; // Ease toward the target (a slight lag feels like gliding)
+      pl.y += (target[1] - pl.y) * 0.12;
+      const speed = Math.hypot(pl.x - px, pl.y - py);
+      if (speed > 0.3) pl.angle = Math.atan2(pl.y - py, pl.x - px); // Nose points where it's heading
+      // Fold up when it takes off; unfold once it's landed back on its spot.
+      const landed = !pl.flying && Math.hypot(pl.x - home.x, pl.y - home.y) < 6;
+      pl.fold += ((landed ? 0 : 1) - pl.fold) * 0.15;
+
+      // ---- Move the sheets ----
       sim.current.forEach((p, i) => {
-        // Push away from the pointer if it's close (the "flurry").
-        if (pointer.current) {
-          const dx = p.x - pointer.current[0];
-          const dy = p.y - pointer.current[1];
+        if (i === PLANE) {
+          // The folded sheet rides along with the plane while it's flying.
+          if (pl.fold > 0.5) { p.vx = 0; p.vy = 0; }
+        } else if (pl.fold > 0.5) {
+          // The plane shoves sheets out of its path. Faster flying = harder shove.
+          const dx = p.x - pl.x;
+          const dy = p.y - pl.y;
           const d = Math.hypot(dx, dy) || 1;
-          if (d < 110) {
-            const force = (110 - d) * 0.06;
+          if (d < 120) {
+            const force = (120 - d) * (0.03 + Math.min(speed, 20) * 0.012);
             p.vx += (dx / d) * force;
             p.vy += (dy / d) * force;
           }
@@ -329,15 +381,30 @@ export function Papers() {
         p.x += p.vx;
         p.y += p.vy;
         // Keep them inside the box.
-        if (box) {
-          p.x = Math.max(30, Math.min(box.width - 30, p.x));
-          p.y = Math.max(30, Math.min(box.height - 30, p.y));
+        const r = boxRef.current?.getBoundingClientRect();
+        if (r) {
+          p.x = Math.max(40, Math.min(r.width - 40, p.x));
+          p.y = Math.max(30, Math.min(r.height - 30, p.y));
         }
         const el = sheetRefs.current[i];
-        if (el) el.style.transform = `translate(${p.x - 55}px, ${p.y - 36}px) rotate(${p.rot + p.vx * 2}deg)`;
+        if (el) {
+          el.style.transform = `translate(${p.x - SHEET_W / 2}px, ${p.y - SHEET_H / 2}px) rotate(${p.rot + p.vx * 2}deg)`;
+          // The plane's sheet fades out as it folds, and back in as it unfolds.
+          if (i === PLANE) el.style.opacity = String(1 - pl.fold);
+        }
       });
+
+      // ---- Draw the airplane ----
+      const pe = planeRef.current;
+      if (pe) {
+        pe.style.opacity = String(pl.fold);
+        pe.style.transform = `translate(${pl.x - 54}px, ${pl.y - 36}px) rotate(${pl.angle}rad) scale(${0.4 + pl.fold * 0.6})`;
+      }
       raf = requestAnimationFrame(tick);
     };
+    // The plane starts sitting on its sheet.
+    plane.current.x = sim.current[PLANE].x;
+    plane.current.y = sim.current[PLANE].y;
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [reduced, visible]);
@@ -363,46 +430,54 @@ export function Papers() {
         ref={boxRef}
         onPointerMove={track}
         onPointerLeave={() => { pointer.current = null; }}
+        onPointerUp={(e) => { if (e.pointerType !== "mouse") pointer.current = null; }} // Finger lifted: plane flies home
         onPointerDown={(e) => { track(e); if (e.pointerType !== "mouse") scatter(); }}
         tabIndex={0}
         role="button"
-        aria-label="A pile of papers. Move your pointer through it, or press Enter, to scatter them."
+        aria-label="A pile of papers. Move your pointer through it to fly a paper airplane, or press Enter to scatter them."
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scatter(); } }}
-        style={{ position: "relative", width: 320, height: 280, maxWidth: "100%", cursor: "grab", outlineOffset: 4 }}
+        style={{ position: "relative", width: BOX_W, height: BOX_H, maxWidth: "100%", cursor: reduced ? "default" : "none" /* the plane stands in for the cursor */, outlineOffset: 4, touchAction: "pan-y" }}
       >
-        {SHEETS.map((label, i) => {
+        {SHEETS.map((key, i) => {
           const p = sim.current[i];
           return (
             <div
-              key={label}
+              key={key}
               ref={(el) => { sheetRefs.current[i] = el; }}
               aria-hidden="true"
               style={{
                 position: "absolute",
                 left: 0,
                 top: 0,
-                width: 110,
-                height: 72,
-                padding: "8px 10px",
+                width: SHEET_W,
+                height: SHEET_H,
                 background: "#FFFFFF",
                 border: "1px solid #E2DFEA",
                 // Faint ruled lines drawn with a gradient.
-                backgroundImage: "repeating-linear-gradient(#fff 0 13px, #DCE7F5 13px 14px)",
+                backgroundImage: "repeating-linear-gradient(#fff 0 15px, #DCE7F5 15px 16px)",
                 boxShadow: "0 2px 6px rgba(16,9,76,.10)",
-                transform: `translate(${p.x - 55}px, ${p.y - 36}px) rotate(${p.rot}deg)`,
-                fontFamily: FONT.hand,
-                fontSize: 18,
-                lineHeight: "14px",
-                color: INK,
-                userSelect: "none",
+                transform: `translate(${p.x - SHEET_W / 2}px, ${p.y - SHEET_H / 2}px) rotate(${p.rot}deg)`,
                 willChange: "transform",
+                zIndex: i === PLANE ? 1 : 0,
               }}
-            >
-            </div>
+            />
           );
         })}
+        {/* The paper airplane. Drawn pointing right; rotated to face its heading. */}
+        <svg
+          ref={planeRef}
+          aria-hidden="true"
+          viewBox="0 0 72 48"
+          width="108" // Drawn at 72×48, shown 1.5× so it reads next to the big sheets
+          height="72"
+          style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 2, transformOrigin: "54px 36px", filter: "drop-shadow(0 6px 6px rgba(16,9,76,.18))" }}
+        >
+          <path d="M2 22 L70 4 L30 30 Z" fill="#FFFFFF" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M30 30 L70 4 L40 44 Z" fill="#EEF2FA" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M30 30 L34 40 L40 44" fill="none" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
       </div>
-      <figcaption style={{ fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Swipe through the pile</figcaption>
+      <figcaption style={{ fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Fly through the pile</figcaption>
     </figure>
   );
 }

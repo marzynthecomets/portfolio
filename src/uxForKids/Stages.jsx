@@ -349,13 +349,9 @@ function StageDetail({ stage, isMobile, onClose }) {
           ))}
         </div>
 
-        {/* Column headers so the two halves of each row are clear */}
-        {!isMobile && pairs.length > 0 && (
-          <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "1fr 32px 1fr", gap: 16, marginBottom: 12, fontFamily: FONT.mono, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: MUTED }}>
-            <span>{TABS.find((t) => t.id === tab).label} Considerations</span>
-            <span />
-            <span>{TABS.find((t) => t.id === tab).label} Consideration in Design</span>
-          </div>
+        {/* One-line hint so people know the cards turn over */}
+        {pairs.length > 0 && (
+          <p style={{ margin: "0 0 16px", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Tap a card to flip it ↻</p>
         )}
 
         <div id="ufk-tabpanel" role="tabpanel" aria-labelledby={`ufk-tab-${tab}`}>
@@ -366,9 +362,10 @@ function StageDetail({ stage, isMobile, onClose }) {
               TODO(Mars): fill this tab in content.js
             </Placeholder>
           ) : (
-            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 16 }}>
+            // A grid of flip cards: one column on phones, two on wider screens.
+            <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(300px, 1fr))", gap: 20 }}>
               {pairs.map((p, i) => (
-                <PairRow key={`${tab}-${i}`} pair={p} index={i} isMobile={isMobile} />
+                <FlipCard key={`${tab}-${i}`} pair={p} index={i} tabLabel={TABS.find((t) => t.id === tab).label} />
               ))}
             </ol>
           )}
@@ -379,55 +376,70 @@ function StageDetail({ stage, isMobile, onClose }) {
   );
 }
 
-// One row: icon + developmental fact → design consideration.
-// The kid half slides in first, then the arrow draws, then the design half.
-function PairRow({ pair, index, isMobile }) {
-  const [hover, setHover] = useState(false); // Hovering a row speeds up its icon a touch
+// One flip card. Front: big animated icon + the developmental consideration.
+// Back (tap, click, Enter or Space): the matching design consideration.
+// Front and back sit in the same grid cell, so the card is always as tall as
+// its longer side and never jumps in size when it turns over.
+function FlipCard({ pair, index, tabLabel }) {
+  const [flipped, setFlipped] = useState(false); // Which side is showing
   const reduced = useReducedMotion();
-  const delay = reduced ? 0 : index * 90; // Rows cascade in, one after another
+  const delay = reduced ? 0 : index * 80; // Cards cascade in, one after another
+  const designs = pair.design == null ? [] : [].concat(pair.design); // [].concat turns one string into a one-item list
+
+  // Shared look for both faces.
+  const face = {
+    gridArea: "1 / 1", // Both faces stack in the same cell
+    backfaceVisibility: "hidden", // Hide whichever face is turned away
+    WebkitBackfaceVisibility: "hidden",
+    borderRadius: 18,
+    padding: 24,
+    display: "flex",
+    flexDirection: "column",
+    gap: 16,
+    minHeight: 280,
+    boxSizing: "border-box",
+  };
+
   return (
-    <li
-      className="is-live"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: "grid",
-        gridTemplateColumns: isMobile ? "1fr" : "1fr 32px 1fr",
-        gap: isMobile ? 8 : 16,
-        alignItems: "stretch",
-      }}
-    >
-      {/* Kid half */}
-      <div className="ufk-row-in" style={{ animationDelay: `${delay}ms`, display: "flex", gap: 14, alignItems: "center", padding: 16, borderRadius: 12, border: `1.5px solid ${RULE}`, background: "#fff" }}>
-        <span style={{ transform: hover ? "scale(1.08)" : "none", transition: "transform 200ms" }}>
-          <Icon name={pair.icon} size={44} />
+    <li className="is-live ufk-row-in" style={{ animationDelay: `${delay}ms`, perspective: 1200, display: "grid" /* lets the card fill the row's height */ }}>
+      <button
+        type="button"
+        onClick={() => setFlipped((f) => !f)}
+        aria-pressed={flipped} // Screen readers hear "pressed" when the design side is showing
+        aria-label={flipped ? undefined : `${pair.term ? pair.term + ": " : ""}${pair.kid}. Flip to see the design consideration.`}
+        className={`ufk-flip${flipped ? " is-flipped" : ""}`}
+        style={{ display: "grid", width: "100%", height: "100%", padding: 0, border: "none", background: "none", textAlign: "left", cursor: "pointer", font: "inherit", color: INK }}
+      >
+        {/* ---- Front: what kids at this stage are like ---- */}
+        <span aria-hidden={flipped} style={{ ...face, background: "#fff", border: `2px solid ${INK}`, boxShadow: `0 4px 0 ${INK}` }}>
+          <Icon name={pair.icon} size={88} />
+          <span style={{ fontFamily: FONT.body, fontSize: 19, lineHeight: 1.45 }}>
+            {/* Optional bold term in front, e.g. "Abstract reasoning" */}
+            {pair.term && <strong style={{ display: "block", fontFamily: FONT.display, fontWeight: 500, fontSize: 24, lineHeight: 1.2, marginBottom: 6 }}>{pair.term}</strong>}
+            {pair.kid}
+          </span>
+          <span aria-hidden="true" style={{ marginTop: "auto", alignSelf: "flex-end", fontSize: 22, color: MUTED }}>↻</span>
         </span>
-        <p style={{ margin: 0, fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK }}>
-          {/* Optional bold term in front, e.g. "Abstract reasoning" */}
-          {pair.term && <strong style={{ fontWeight: 700 }}>{pair.term}: </strong>}
-          {pair.kid}
-        </p>
-      </div>
 
-      {/* The arrow between them (points down on phones) */}
-      <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" style={{ alignSelf: "center", justifySelf: "center", transform: isMobile ? "rotate(90deg)" : "none" }}>
-        <path className="ufk-arrow" d="M4 16h22M19 9l7 7-7 7" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animationDelay: `${delay + 200}ms` }} />
-      </svg>
-
-      {/* Design half: tinted with the stage color, with its own entrance.
-          `design` can be one line, several lines, or null (no line yet → TODO slot). */}
-      {pair.design == null ? (
-        <Placeholder height={0} style={{ padding: 16, borderRadius: 12 }}>TODO(Mars): design line</Placeholder>
-      ) : (
-        <div className="ufk-design-in" style={{ animationDelay: `${delay + 320}ms`, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, padding: 16, borderRadius: 12, background: "color-mix(in srgb, var(--accent) 18%, white)" }}>
-          {[].concat(pair.design).map((line) => ( // [].concat turns a single string into a one-item list
-            <p key={line} style={{ margin: 0, display: "flex", gap: 12, alignItems: "baseline", fontFamily: FONT.body, fontSize: 17, lineHeight: 1.45, color: INK, fontWeight: 500 }}>
-              <span aria-hidden="true" className="ufk-spark">✦</span>
-              <span><span className="sr-only">Design consideration: </span>{line}</span>
-            </p>
-          ))}
-        </div>
-      )}
+        {/* ---- Back: the design consideration, in the stage color ---- */}
+        <span
+          aria-hidden={!flipped}
+          style={{ ...face, transform: "rotateY(180deg)", background: "var(--accent)", border: `2px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, justifyContent: "center" }}
+        >
+          <span style={{ fontFamily: FONT.mono, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>{tabLabel} Consideration in Design</span>
+          {designs.length === 0 ? (
+            <Placeholder height={120} style={{ background: "rgba(255,255,255,.6)" }}>TODO(Mars): design line</Placeholder>
+          ) : (
+            designs.map((line) => (
+              <span key={line} style={{ display: "flex", gap: 12, alignItems: "baseline", fontFamily: FONT.body, fontSize: 21, lineHeight: 1.4, fontWeight: 500 }}>
+                <span aria-hidden="true" className="ufk-spark">✦</span>
+                <span>{line}</span>
+              </span>
+            ))
+          )}
+          <span aria-hidden="true" style={{ marginTop: "auto", alignSelf: "flex-end", fontSize: 22 }}>↻</span>
+        </span>
+      </button>
     </li>
   );
 }
@@ -463,15 +475,19 @@ export const STAGES_CSS = `
 @keyframes ufk-detail { from { opacity: 0; transform: scale(.98); } }
 .ufk-row-in { animation: ufk-row 450ms ease-out both; }
 @keyframes ufk-row { from { opacity: 0; transform: translateX(-16px); } }
-.ufk-design-in { animation: ufk-design 450ms cubic-bezier(.3,1.4,.5,1) both; }
-@keyframes ufk-design { from { opacity: 0; transform: translateX(16px) scale(.96); } }
-.ufk-arrow { stroke-dasharray: 40; animation: ufk-arrow 400ms ease-out both; }
-@keyframes ufk-arrow { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+/* Flip cards: the button turns over in 3D; its faces hide their backs. */
+.ufk-flip { transform-style: preserve-3d; transition: transform 600ms cubic-bezier(.3,1.3,.5,1); }
+.ufk-flip.is-flipped { transform: rotateY(180deg); }
+.ufk-flip:hover:not(.is-flipped) { transform: rotateY(-8deg); } /* A little peek on hover */
+.ufk-flip:focus-visible { outline: 3px solid ${INK}; outline-offset: 4px; border-radius: 18px; }
 .ufk-spark { color: ${INK}; font-size: 20px; display: inline-block; }
 .is-live:hover .ufk-spark { animation: ufk-twinkle 900ms ease-in-out infinite; }
 @keyframes ufk-twinkle { 50% { transform: rotate(45deg) scale(1.3); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ufk-card-in, .ufk-detail-in, .ufk-row-in, .ufk-design-in, .ufk-arrow, .is-live:hover .ufk-spark { animation: none !important; }
+  .ufk-card-in, .ufk-detail-in, .ufk-row-in, .is-live:hover .ufk-spark { animation: none !important; }
+  /* No spinning: the card just swaps sides instantly */
+  .ufk-flip { transition: none; }
+  .ufk-flip:hover:not(.is-flipped) { transform: none; }
 }
 `;

@@ -492,10 +492,12 @@ export const VERB = {
   lead: "Our verb was:",
   word: "Communicate",
   // Typed out like a typewriter.
-  // TODO(Mars): paste the dictionary definition you want, and its source.
-  pronunciation: "",
-  definition: "",
-  source: "",
+  // Merriam-Webster, "communication," sense 1a (checked on merriam-webster.com, Dec 2026).
+  // Mars's paraphrase, if wanted instead (then drop the Merriam-Webster credit):
+  // "The act or process of sharing or exchanging information, ideas, thoughts, or feelings through words, signs, signals, or behavior."
+  pronunciation: "kə-ˌmyü-nə-ˈkā-shən",
+  definition: "The act or process of using words, sounds, signs, or behavior to express or exchange information or to express thoughts, feelings, etc., to another person.",
+  source: "Merriam-Webster",
   question: "But what does communication look like at these stages?",
 };
 

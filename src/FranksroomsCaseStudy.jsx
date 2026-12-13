@@ -309,12 +309,22 @@ function AnnieVideo({ size }) {
   );
 }
 
-// A drawing that plays when it scrolls into view and replays every 7s while it
-// stays there (TL;DR + deliverable cards). Reduced motion: the finished frame.
+// A drawing that plays once as soon as its card scrolls into view, then rests
+// on its finished frame (TL;DR + deliverable cards). It replays only if you
+// scroll away and come back. Reduced motion: the finished frame.
+//
+// Why it works this way (it used to read as a glitch):
+//  - It used to wait until the card was 40% on screen, then 300 ms more, then
+//    download the drawing, so the box sat empty for a beat.
+//  - It also restarted every 7 s, and each restart faded the drawing to blank
+//    first, which looked like it was flickering.
+// Now the drawing is downloaded as soon as the page loads, it starts the moment
+// a sliver of the card shows, and it doesn't loop.
 function LoopArt({ base, w, h }) {
   const ref = useRef(null);
-  const shown = useInView(ref, 0.4);
-  return <div ref={ref}><ReplayArt base={base} w={w} h={h} maxWidth="100%" active={shown} delay={300} loop={7000} /></div>;
+  const shown = useInView(ref, 0.15);                     // start when 15% of the drawing is on screen
+  useEffect(() => { svgText(`${base}.svg`); }, [base]);   // fetch the file now, so the first play is instant
+  return <div ref={ref}><ReplayArt base={base} w={w} h={h} maxWidth="100%" active={shown} /></div>;   // no delay, no loop
 }
 
 // Study videos play muted on a loop while on screen. With reduced motion they

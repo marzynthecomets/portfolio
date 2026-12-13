@@ -179,7 +179,7 @@ export const STAGES = [
           design: "Design games without a set way to play, prioritize open exploration and experimentation without rules.",
         },
         {
-          icon: "mirror",
+          icon: "myself",
           kid: "Are egocentric, and struggle to understand other perspectives. Have not yet developed a theory of mind, or ability to infer others’ thoughts or emotions.",
           design: "When designing characters, use overt facial expressions combined with explicit verbalized statements about preferences or thoughts (ex: a monkey smiling broadly and saying \"I love bananas!\").",
         },
@@ -245,7 +245,7 @@ export const STAGES = [
           design: "Include back buttons, reverse and erase functions, but also still clarify if a player means to start over completely.",
         },
         {
-          icon: "symbol",
+          icon: "wonder",
           kid: "At this stage, children are increasingly capable of processing information, recognizing patterns, and solving problems. However, abstract concepts can still be challenging without something concrete to relate them to.",
           design: "Use visual examples to explain unfamiliar concepts.",
         },
@@ -342,7 +342,7 @@ export const STAGES = [
       // design (the back: one string, or a list when there are several lines).
       cognitive: [
         {
-          icon: "branch",
+          icon: "flowchart",
           kid: "Can use logical reasoning comfortably, plan and strategize, and consider different variables.",
           design: "Games can have more complex gameplay with strategic aspects, puzzles, mysteries, competition and timing. Games can include variables that affect gameplay, like power-ups and different ways to solve a problem and win.",
         },
@@ -352,7 +352,7 @@ export const STAGES = [
           design: "Incorporate many safety, health and well-being design techniques, especially behind the scenes. Allow them to explore their identity and new ways to play and express themselves without consequences or being surveilled or shamed.",
         },
         {
-          icon: "mirror",
+          icon: "selfthought",
           kid: "Can think about their own thinking, metacognition. They reflect on their own thoughts, learning, and even mistakes. They can also strategize how to change their approaches.",
           design: "Design with cues on where things went wrong, or how to change an approach, without overly leading the player.",
         },
@@ -379,7 +379,7 @@ export const STAGES = [
       ],
       physical: [
         {
-          icon: "palette",
+          icon: "grow",
           kid: "Are entering puberty and may be feeling discomfort with their appearance and how their body is changing.",
           design: [
             "Give kids total control of how their avatars look, including body type and shape.",
@@ -434,7 +434,7 @@ export const STAGES = [
           design: "Avoid rewarding constant performance for an audience, including likes, streaks, views, and a follower or friends count.",
         },
         {
-          icon: "bubbles",
+          icon: "friends",
           kid: "Want to play with their friends and larger groups with people.",
           design: "Support multiplayer play without opening games up to strangers. Use join codes or private servers for players to join. Add collaborative and cooperative elements to games.",
         },

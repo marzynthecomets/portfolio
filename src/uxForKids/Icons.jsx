@@ -309,6 +309,74 @@ const DRAW = {
       <path className="a-blink3" d="M18 30v10M13 35h10" {...line} />
     </>
   ),
+  // --- Mars's picks from the static sketches (Dec 13, "Icon options" artboard). ---
+
+  // Three friends joined by dotted arcs that light up in turn: playing together.
+  friends: (
+    <>
+      <path className="a-blink" d="M18 13Q9 15 9 22" {...line} strokeDasharray="2 3.5" />
+      <path className="a-blink2" d="M30 13Q39 15 39 22" {...line} strokeDasharray="2 3.5" />
+      <path className="a-blink3" d="M17 38Q24 43 31 38" {...line} strokeDasharray="2 3.5" />
+      <circle cx="24" cy="7" r="4" {...line} fill={A} /><path d="M18 18a6 6 0 0 1 12 0" {...line} />
+      <circle cx="9" cy="29" r="4" {...line} /><path d="M3 40a6 6 0 0 1 12 0" {...line} />
+      <circle cx="39" cy="29" r="4" {...line} /><path d="M33 40a6 6 0 0 1 12 0" {...line} />
+    </>
+  ),
+  // A small figure beside its taller, dashed future self, which fades in and out: a changing body.
+  grow: (
+    <>
+      <circle cx="14" cy="22" r="4.5" {...line} />
+      <path d="M7 43v-8a7 7 0 0 1 14 0v8" {...line} />
+      <g className="a-blink">
+        <circle cx="34" cy="14" r="5" {...line} stroke={A} strokeDasharray="2 3" />
+        <path d="M27 43V31a7 7 0 0 1 14 0v12" {...line} stroke={A} strokeDasharray="2 3" />
+      </g>
+    </>
+  ),
+  // A decision diamond that pulses above two outcomes: planning and strategy.
+  flowchart: (
+    <>
+      <path className="a-beat" d="M24 5l8 8-8 8-8-8z" {...line} fill={A} style={{ transformOrigin: "24px 13px" }} />
+      <path d="M24 21v5M12 26h24M12 26v5M36 26v5" {...line} />
+      <rect x="5" y="31" width="14" height="10" rx="2" {...line} />
+      <rect x="29" y="31" width="14" height="10" rx="2" {...line} />
+    </>
+  ),
+  // A head whose floating thought bubble holds a tiny version of itself: metacognition.
+  selfthought: (
+    <>
+      <path d="M8 44v-7c-3-3-4-6-4-10a12 12 0 0 1 24 0l3 6h-3v4a4 4 0 0 1-4 4h-4v3" {...line} />
+      <g className="a-float">
+        <circle cx="36" cy="12" r="9" {...line} fill={A} />
+        <circle cx="36" cy="10" r="2.6" {...line} fill="#fff" />
+        <path d="M32 17a4 4 0 0 1 8 0" {...line} />
+      </g>
+      <circle className="a-blink" cx="28" cy="24" r="1.6" fill={S} />
+    </>
+  ),
+  // A thought cloud with a hopping question mark: abstract ideas are still puzzling.
+  wonder: (
+    <>
+      <path d="M7 33a7 7 0 0 1 1-14 9 9 0 0 1 17-2 7 7 0 0 1 2 16z" {...line} fill={A} />
+      <g className="a-hop">
+        <path d="M36 16a5 5 0 1 1 7 4.5c-2 1-3 2-3 4.5" {...line} />
+        <circle cx="40" cy="31" r="1.6" fill={S} />
+      </g>
+    </>
+  ),
+  // A kid whose thought bubble is just their own face: egocentrism.
+  myself: (
+    <>
+      <circle cx="14" cy="29" r="6" {...line} fill={A} />
+      <path d="M5 46a9 9 0 0 1 18 0" {...line} />
+      <g className="a-float">
+        <circle cx="34" cy="14" r="9.5" {...line} />
+        <circle cx="34" cy="14" r="4.5" {...line} fill={A} />
+      </g>
+      <circle className="a-blink" cx="23.5" cy="22.5" r="1.6" fill={S} />
+      <circle className="a-blink2" cx="26.5" cy="19.5" r="1.1" fill={S} />
+    </>
+  ),
   // A sock puppet that nods: pretend play.
   puppet: (
     <g className="a-nod" style={{ transformOrigin: "24px 40px" }}>

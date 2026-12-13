@@ -107,85 +107,98 @@ export const STAGES = [
     // Format: { icon: "speaker", text: "…" }. Empty shows a TODO slot.
     notes: [],
     tabs: {
-      // Pre-Op deck, slides 3 (considerations) and 4 (in design).
+      // Copied from the stage-cards design canvas (Dec 13), where Mars rewrote every card.
+      // Each card: icon (from Icons.jsx), optional term (small heading), kid (the front),
+      // design (the back: one string, or a list when there are several lines).
       cognitive: [
         {
           icon: "symbol",
-          kid: "Can think symbolically and representationally",
-          design: "Skeuomorphic, non-abstract icons, i.e: a rubber eraser to represent an erase function",
+          kid: "Can think symbolically and representationally.",
+          design: "Use skeuomorphic, literal and non-abstract icons and elements, like a classic pink rubber eraser for an erase button or scissors for a cut function.",
         },
         {
           icon: "memory",
-          kid: "Reason from what they can perceive, but have very limited working memory",
-          design: "Simplistic instructions and gameplay for limited working memory",
+          kid: "Reason from what they can perceive, but have very limited working memory.",
+          design: "Give simplified and clear instructions and keep gameplay simple for their limited working memory. If a kid struggles or is stuck, you can cue kids with reminders or tips.",
         },
         {
           icon: "speaker",
-          kid: "Are developing language skills but may not yet be literate",
-          design: "Audio narration and clear visual guidance and cues for preliterate players",
+          kid: "Are developing language skills but may not yet be literate.",
+          design: "Add audio narration and guidance and clear visual cues like highlights, arrows, and pulsing elements.",
         },
         {
           icon: "ripple",
-          kid: "Learn through experimentation, cause and effect",
+          kid: "Learn through experimentation, cause and effect.",
           design: [
-            "Clear and immediate feedback to show cause-and-effect and help with learning gameplay",
-            "Provide opportunities for discovery, experimentation and autonomy",
+            "Clear and immediate feedback to show cause-and-effect and help with learning gameplay.",
+            "Provide opportunities for discovery, experimentation and autonomy.",
           ],
         },
         {
           icon: "undo",
-          kid: "Struggle with conservation, classification, centration, and reversability",
-          design: null, // TODO(Mars): the deck has no design line for this one
+          kid: "Struggle with conservation, classification, centration, and reversibility, different kinds of logical analysis.",
+          design: "Make sure games are not logically complex or require analysis of multiple classification types at the same time (ex: sorting by color AND shape).",
         },
         {
-          icon: "mirror",
-          kid: "Are egocentric, and struggle to understand other perspectives",
-          design: null, // TODO(Mars): or move to Socioemotional
-        },
-        {
-          icon: "parallel",
-          kid: "Primarily engage in parallel play, not cooperative play, with others",
-          design: null, // TODO(Mars): or move to Socioemotional
+          icon: "puppet",
+          kid: "Engage in imaginary play and role-play.",
+          design: "Design games with the opportunity for kids to role-play like digital dollhouses or playact as characters or in different worlds or settings.",
         },
       ],
-      // Pre-Op deck, slides 5 and 6.
       physical: [
         {
           icon: "fingertip",
-          kid: "Have not yet fully developed fine motor control skills",
-          design: "Large touch targets and controls to accommodate a lack of precision",
-        },
-        {
-          icon: "wobble",
-          kid: "Have developed general gross motor skills, but are still clumsy",
-          design: [
-            "Forgiving margins around touch targets in case of error",
-            "Avoid actions that can result in destructive or irreversible changes",
-          ],
-        },
-        {
-          icon: "grip",
-          kid: "Cannot yet easily coordinate the use of both hands at once",
-          design: "Placement of key buttons out of the way where a kid can accidentally tap",
+          kid: "Have not yet fully developed fine motor control skills. They have developed gross motor skills but are still clumsy and developing and cannot yet easily coordinate the use of both hands at once.",
+          design: "Use large touch targets and controls to accommodate a lack of precision. Give other elements large buffer zones to reduce misclicking. Avoid actions that can result in destructive or irreversible changes. Place key buttons out of the way where a kid can accidentally tap.",
         },
         {
           icon: "target",
-          kid: "Struggle with hand-eye coordination",
-          design: "Both tapping, including tap-to-place, and dragging for flexibility of interaction",
+          kid: "Struggle with hand-eye coordination.",
+          design: "Support multiple means of selecting and navigating, like using both tapping, including tap-to-place, and dragging for flexibility of interaction.",
         },
         {
           icon: "swipe",
-          kid: "Can tap (without precision), swipe, and drag but cannot drag for long durations. May be able to do one better than the other",
-          design: "If enabling drag, only have drag for short durations and distances",
+          kid: "Can tap (without precision), swipe, and drag but cannot drag for long durations. May be able to do one better than the other.",
+          design: "If enabling drag, only have drag for short durations and distances.",
         },
         {
           icon: "turtle",
-          kid: "Have slower physical reaction times",
-          design: null, // TODO(Mars): the deck has no design line for this one
+          kid: "Have slower physical reaction times.",
+          design: "Avoid designing games that rely on precision and reaction times, or pressure from a timer.",
         },
       ],
-      // TODO(Mars): you're writing this tab. Same shape: { icon, kid, design }.
-      socioemotional: [],
+      socioemotional: [
+        {
+          icon: "heart",
+          kid: "Benefit from parent-child co-viewing and co-play together that leads to conversation and emotional engagement.",
+          design: "Prompt parents on how they can play with their kids together or start conversation on play and what kids are doing.",
+        },
+        {
+          icon: "compass",
+          kid: "Value autonomy and like making their own choices about what a game really is and how to play it.",
+          design: "Design games without a set way to play, prioritize open exploration and experimentation without rules.",
+        },
+        {
+          icon: "mirror",
+          kid: "Are egocentric, and struggle to understand other perspectives. Have not yet developed a theory of mind, or ability to infer others’ thoughts or emotions.",
+          design: "When designing characters, use overt facial expressions combined with explicit verbalized statements about preferences or thoughts (ex: a monkey smiling broadly and saying \"I love bananas!\").",
+        },
+        {
+          icon: "parallel",
+          kid: "Primarily engage in parallel play, not cooperative play, with others.",
+          design: "Design games that don't require collaboration of other players or c reate games and toys that kids can use in their own ways, in their own worlds, side by side.",
+        },
+        {
+          icon: "storm",
+          kid: "Can get easily overwhelmed and frustrated when stuck leading to meltdowns.",
+          design: "Give ample guidance, tips, supportive and encouraging messages.",
+        },
+        {
+          icon: "sparkle",
+          kid: "Can become overstimulated by fast-pacing or flashy extras.",
+          design: "Be thoughtful about sensory overstimulation in design, including sound effects and animation. Excessive rewards can distract from learning.",
+        },
+      ],
     },
   },
   {
@@ -197,37 +210,39 @@ export const STAGES = [
     photo: { src: "/ux-for-kids/kid-concrete.jpg", alt: "Mars at about seven, wearing a foam Statue of Liberty crown in a Disney World shop", position: "48% 35%" },
     notes: [], // TODO(Mars): annotations around your photo
     tabs: {
-      // Concrete Op deck, slides 3, 4 and 7.
+      // Copied from the stage-cards design canvas (Dec 13), where Mars rewrote every card.
+      // Each card: icon (from Icons.jsx), optional term (small heading), kid (the front),
+      // design (the back: one string, or a list when there are several lines).
       cognitive: [
         {
           icon: "gears",
           term: "Logical thinking",
-          kid: "Begin reasoning through problems using concrete information.",
-          design: "Present information in clear, organized steps.",
-        },
-        {
-          icon: "sort",
-          term: "Classification",
-          kid: "Can group objects and ideas based on shared characteristics.",
-          design: "Allow children to compare, sort, and categorize.",
+          kid: "Begin reasoning through problems using concrete information but still struggle with complexity.",
+          design: "We can start designing games that require logical thinking like simple mysteries, puzzles, physics games and mazes.",
         },
         {
           icon: "steps",
           term: "Sequencing",
-          kid: "Understand order, patterns, and steps.",
-          design: "Explain events and ideas in an understandable order",
+          kid: "Can now read at their grade level, understand order, patterns, and steps.",
+          design: "Kids can now follow multi-step instructions for more complex play, but instructions should still be simple and clear with the option for audio narration. Still provide tips and help as an option for kids to turn on and off.",
+        },
+        {
+          icon: "sort",
+          term: "Classification",
+          kid: "Can group objects and ideas based on multiple shared characteristics at the same time.",
+          design: "Allow children to compare, sort, and categorize. Sorting and organizing games can get fun now.",
         },
         {
           icon: "domino",
           term: "Cause and effect",
           kid: "Recognize how actions lead to outcomes.",
-          design: "Make relationships between actions and outcomes visible.",
+          design: "Make relationships between actions and outcomes visible with immediate feedback like haptics, animation and sound.",
         },
         {
           icon: "undo",
           term: "Reversibility",
           kid: "Understand that some actions can be undone or reversed.",
-          design: null, // TODO(Mars): the deck has no design line for this one
+          design: "Include back buttons, reverse and erase functions, but also still clarify if a player means to start over completely.",
         },
         {
           icon: "symbol",
@@ -235,30 +250,80 @@ export const STAGES = [
           design: "Use visual examples to explain unfamiliar concepts.",
         },
       ],
-      // Concrete Op deck, slide 5.
       physical: [
         {
           icon: "fingertip",
-          kid: "Children around age nine generally have more developed fine motor skills and can navigate digital interfaces with greater precision.",
-          design: ["Use clearly identifiable buttons and controls.", "Make interactive elements easy to tap and manipulate."],
+          kid: "Generally have more developed fine motor skills and can navigate digital interfaces with greater precision but are still refining their motor controls.",
+          design: [
+            "Interaction speed, complex gestures, and extensive typing may still create friction.",
+            "Avoid unnecessarily complicated gestures.",
+            "Avoid overly short reaction time windows and add leeway for younger players.",
+          ],
         },
         {
           icon: "keyboard",
-          kid: "However, interaction speed, complex gestures, and extensive typing may still create friction.",
-          design: ["Avoid unnecessarily complicated gestures.", "Balance typing with visual choices and other ways to participate."],
+          kid: "Are more used to typing and spelling but may still be slow typists.",
+          design: [
+            "Offer ways to communicate quickly with preset phrases or emojis.",
+            "Avoid gameplay that requires fast typing and spelling.",
+            "Include autocorrect to support players prone to misclicking and typos.",
+          ],
+        },
+        {
+          icon: "ball",
+          kid: "Have developed more agility, strength and balance and are much more physically active.",
+          design: "Try designing games that incorporate physical activity like games that detect movement and gestures or prompt action.",
+        },
+        {
+          icon: "sun",
+          kid: "Spend more time outdoors playing with others.",
+          design: "Avoid marathon sessions and incorporate natural stopping points within the game that encourage offline time and play.",
+        },
+        {
+          icon: "moon",
+          kid: "Need to spend a significant amount of time sleeping for proper development.",
+          design: "Detect late night play and encourage users to come back tomorrow. Avoid serving notifications or special game events late at night. In games set in a world, adjust the in-game lighting to cue winding down and remind players it’s getting late.",
         },
       ],
-      // Concrete Op deck, slide 6.
       socioemotional: [
         {
-          icon: "heart",
-          kid: "Children become increasingly aware of other people's perspectives and begin to place greater importance on friendships, group participation, and fairness.",
-          design: ["Encourage collaboration and shared participation.", "Support turn-taking and respectful interaction."],
+          icon: "crowd",
+          kid: "As they attend school and spend more time with classmates, begin to spend more time with friends than parents. Value best friends and friend groups.",
+          design: "Allow for shared and cooperative gameplay with friends. Avoid open servers and give kids one-time join codes they can share with each other in person or through existing communication modes.",
+        },
+        {
+          icon: "scales",
+          kid: "Children become increasingly aware of other people's perspectives and begin to place greater importance on group participation, and fairness.",
+          design: [
+            "Encourage collaboration and shared participation.",
+            "Support turn-taking and respectful interaction.",
+            "Have clear rules and guidelines on interactions. Explain clearly how and why points are given.",
+          ],
         },
         {
           icon: "bubbles",
           kid: "They are developing the ability to consider different viewpoints, although social pressure and interpreting others' intentions can still be challenging.",
-          design: ["Give children opportunities to express their own ideas.", "Create a welcoming environment where different perspectives are valued."],
+          design: [
+            "Give children opportunities to express their own ideas.",
+            "Create a welcoming environment where different perspectives are valued.",
+          ],
+        },
+        {
+          icon: "eye",
+          kid: "Start to become more self-conscious and compare themselves to others.",
+          design: [
+            "Avoid public leaderboards and reward personal progression and mastery over competing with others.",
+            "Avoid power-ups, skins and accessories that can only be bought using micro-transactions with real world currency, which amplify real world class differences among peers.",
+          ],
+        },
+        {
+          icon: "shield",
+          kid: "May be exposed to or start cyberbullying other children. May be exposed to strangers and safety concerns online.",
+          design: [
+            "Allow for blocking and reporting other users and provide resources and encouragement to talk to a trusted adult.",
+            "Prevent kids from sharing sensitive information like real names and locations with others. Use detection and blocking.",
+            "Use blocklists for swears, slurs and threats. Use quick-select preset chat options and emojis instead of open input text.",
+          ],
         },
       ],
     },
@@ -272,116 +337,146 @@ export const STAGES = [
     photo: { src: "/ux-for-kids/kid-formal.jpg", alt: "Mars at about twelve, in a close-up selfie with a friend", position: "50% 40%" },
     notes: [], // TODO(Mars): annotations around your photo
     tabs: {
-      // Formal Op deck, slide 4. Design lines are the deck's "In our game" lines.
+      // Copied from the stage-cards design canvas (Dec 13), where Mars rewrote every card.
+      // Each card: icon (from Icons.jsx), optional term (small heading), kid (the front),
+      // design (the back: one string, or a list when there are several lines).
       cognitive: [
         {
-          icon: "cloud",
-          term: "Abstract reasoning",
-          kid: "Explore opinions and ideas beyond their own experience.",
-          design: "Debate takes with no single right answer.",
-        },
-        {
           icon: "branch",
-          term: "Hypothetical thinking",
-          kid: "Ask “what if?” and imagine other outcomes.",
-          design: "“Defend it or roast it” means picturing the other side.",
-        },
-        {
-          icon: "scales",
-          term: "Critical thinking",
-          kid: "Evaluate arguments and question assumptions.",
-          design: ["Weak / Solid / Airtight votes rate the reasoning.", "Voting can be swayed or reinforced by how the players argue."],
-        },
-        {
-          icon: "mirror",
-          term: "Metacognition",
-          kid: "Reflect on their own thoughts, beliefs and choices.",
-          design: "The unmasking shows how others beliefs and arguments might differ from your own.",
-        },
-        {
-          icon: "bubbles",
-          term: "Perspective-taking",
-          kid: "Recognize viewpoints that differ from their own.",
-          design: "Anonymous chat separates the idea from the person.",
+          kid: "Can use logical reasoning comfortably, plan and strategize, and consider different variables.",
+          design: "Games can have more complex gameplay with strategic aspects, puzzles, mysteries, competition and timing. Games can include variables that affect gameplay, like power-ups and different ways to solve a problem and win.",
         },
         {
           icon: "eye",
-          term: "Adolescent egocentrism",
-          kid: "New self-awareness comes with heightened self-consciousness and a sense that everyone is watching.",
-          design: "That’s why every take and argument starts anonymous. But the unmasking then keeps people accountable after.",
-        },
-      ],
-      // Formal Op deck, slides 8 ("What teen usability research found" → "What we did") and 9.
-      physical: [
-        {
-          icon: "phone",
-          kid: "Phones are their main device. Tiny targets, dropdowns and drag-and-drop frustrate them.",
-          design: "Mobile-first portrait screens, big full-width buttons, tap and drag controls.",
+          kid: "Are still ego-centric, along the lines of believing they are unique and indestructible, and like they always have an audience. This leads to idealism, ambition, but also a lack of concern for safety and anxiety about performance.",
+          design: "Incorporate many safety, health and well-being design techniques, especially behind the scenes. Allow them to explore their identity and new ways to play and express themselves without consequences or being surveilled or shamed.",
         },
         {
-          icon: "steps",
-          kid: "They read less willingly than adults. Short chunks and plain language work best.",
-          design: "One rule per onboarding card. Takes and replies are chat-length.",
+          icon: "mirror",
+          kid: "Can think about their own thinking, metacognition. They reflect on their own thoughts, learning, and even mistakes. They can also strategize how to change their approaches.",
+          design: "Design with cues on where things went wrong, or how to change an approach, without overly leading the player.",
         },
         {
-          icon: "turtle",
-          kid: "They’re impatient and give up fast, and they blame the product, not themselves.",
-          design: "Every step has one clear next action: Lock it in, Judgement time, Next.",
+          icon: "cloud",
+          kid: "Can think abstractly about concepts like justice or freedom, and reason through hypothetical \"what if\" situations without concrete examples.",
+          design: "Games can have more complex, emotional storylines that raise questions of morality and ethics. Games can ask players to debate, weigh moral choices, or even choose whether to play as a good or bad character.",
         },
         {
-          icon: "crowd",
-          kid: "They hate being talked down to and want control over what they share.",
-          design: "Witty, teen-voiced copy. Private rooms by default; you choose who joins.",
+          icon: "memory",
+          kid: "Have increased capacity in their working memory.",
+          design: "Design games with more lore and world-building. Games can include move combinations that require memorization. Create multiple missions and side quests for players to keep in mind and fulfill.",
         },
         {
           icon: "brain",
-          kid: "Unlike younger kids, 11–14 year olds navigate digital interfaces on their own. But their brains are still maturing, so we can’t assume adult-level decision-making or self-regulation.",
-          design: null, // TODO(Mars): the deck has no design line for this one
+          kid: "Have more developed executive function and self-regulation but can get easily distracted.",
+          design: "Digital experiences should avoid distracting kids with unnecessary notifications and bids for engagement. Games should provide reminders to take a break or have built-in limits on screen time.",
         },
         {
-          icon: "phone",
-          kid: "Teens credit games with problem-solving skills and new friendships, but also report harassment and lost sleep.",
-          design: "Meet them in the format they already love, games with friends, and practice speaking up before the big platforms, with built-in stopping points.",
+          icon: "steps",
+          kid: "Not all kids reach full cognitive development in the formal stage.",
+          design: "Make sure digital experiences still offer guidance and support and offer alternative ways to solve problems like visual hints and cues as an option to toggle on. Offer different levels of difficulty to players.",
         },
       ],
-      // Formal Op deck, slides 6, 7, 10, 12 and 13.
-      socioemotional: [
+      physical: [
         {
           icon: "palette",
-          term: "Identity development",
-          kid: "Exploring beliefs, values, interests and style. Young teens also care more about looks and clothes.",
-          design: ["Avatars let kids express style without a selfie.", "See yourself in it: 10 skin tones, textured hair, your own style."],
+          kid: "Are entering puberty and may be feeling discomfort with their appearance and how their body is changing.",
+          design: [
+            "Give kids total control of how their avatars look, including body type and shape.",
+            "Don't lock them into one look or type, and allow them to change as they want.",
+            "Don't gate options behind real world currency transactions.",
+          ],
         },
         {
           icon: "heart",
-          term: "Peer relationships",
-          kid: "Friends become key sources of connection, support and influence, as the brain’s social areas change.",
-          design: "Friends, not followers: Practice before the big platforms.",
+          kid: "May be exploring their gender presentation, identity or sexuality.",
+          design: [
+            "Avoid strict gender binaries in how avatar options, clothing and accessories are organized.",
+            "Include representation in character design and inclusive storylines.",
+          ],
         },
         {
           icon: "scales",
-          term: "Values and fairness",
-          kid: "Questioning old beliefs and building a stronger sense of right and wrong.",
-          design: "Silly topics, anonymous takes and secret votes on arguments, never on people.",
+          kid: "May be more aware of social issues, including racism and may be unsatisfied with the representation they have in media.",
+          design: [
+            "Have a wide range of skin tones and feature options in avatar customization.",
+            "Include diverse representation in hair type by including different kinds of hairstyles, textures, head coverings, bald options (for those with alopecia), skin conditions and more.",
+          ],
+        },
+        {
+          icon: "moon",
+          kid: "Are changing their sleep cycles to two hours later in a puberty phase delay.",
+          design: [
+            "Remind users of the value of sleep and encourage them to step away late at night.",
+            "Give teens the option to create a wind-down routine of their own to help ease them into the night.",
+            "Avoid late night notifications and game events.",
+          ],
+        },
+        {
+          icon: "phone",
+          kid: "Are using phones more than any other device and are in quick modes of use.",
+          design: "Use large single-tap buttons, clear interfaces, and offer short chunks of text for quick reading and comprehension.",
+        },
+        {
+          icon: "headphones",
+          kid: "Are using headphones frequently and often exceeding healthy sound levels.",
+          design: [
+            "Be considerate in sound design and include mix options for sound effects vs dialogue vs game score.",
+            "Auto-level noise mix when transitioning from quiet cutscenes to loud gameplay.",
+            "Provide reminders to lower volume after use time has exceeded healthy limits.",
+          ],
+        },
+      ],
+      socioemotional: [
+        {
+          icon: "crowd",
+          kid: "Are more susceptible to peer pressure and strongly desire the approval of their peers.",
+          design: "Avoid rewarding constant performance for an audience, including likes, streaks, views, and a follower or friends count.",
         },
         {
           icon: "bubbles",
-          term: "Social awareness",
-          kid: "Getting better at understanding others’ feelings and putting their own into words.",
-          design: null, // TODO(Mars): the deck has no design line for this one
+          kid: "Want to play with their friends and larger groups with people.",
+          design: "Support multiplayer play without opening games up to strangers. Use join codes or private servers for players to join. Add collaborative and cooperative elements to games.",
         },
         {
-          icon: "crowd",
-          kid: "When teens know peers are watching, they take bigger risks and reward areas of the brain light up.",
+          icon: "compass",
+          kid: "Want autonomy and privacy from parents.",
           design: [
-            "Takes stay anonymous and votes are secret until the tally, so players argue what they actually think.",
-            "Names come out only at the reveal, and bricks reward speaking up and arguing well, not being popular.",
+            "Encourage kids to have open and honest dialogue with their parents about their game play and any issues they may encounter. Provide outside resoures like the Trevor Project if a child feels unsafe bringing it up sensitive topics with their parents.",
+            "Have a shared menu to co-design limits on a flexible basis.",
+            "Provide resources for parents about healthy gameplay and how to talk to their teens.",
+          ],
+        },
+        {
+          icon: "puppet",
+          kid: "Are exploring their identity and different roles and paths in life.",
+          design: [
+            "Allow kids to explore different identities and roles without committing to just one.",
+            "Offer players multiple ways to customize their avatars, with inclusive options for skin, hair, and clothing (including options outside the gender binary).",
+            "Design games with multiple role types, not everyone is a fighter, some are healers, for example.",
+          ],
+        },
+        {
+          icon: "brain",
+          kid: "Are entering the time of onset for most mental health issues.",
+          design: [
+            "Provide resources for kids who express mental health concerns, and direct them towards trusted adults.",
+            "Detect concerning language and allow peers to anonymously flag an account for a well-being check. Guard against users using them as harassment tools (ex: overreporting).",
           ],
         },
         {
           icon: "shield",
-          kid: "In a study of 945 adolescents, supportive monitoring went with kids being more open. Controlling monitoring went with more hiding.",
-          design: "Safety by design, not surveillance: private friend rooms, no strangers, no adult reading over shoulders.",
+          kid: "Are vulnerable to cyberbullying and harassment. Are also at risk of grooming and emotional manipulation.",
+          design: [
+            "Allow users to block and report others. Provide follow-up resources and a guide on how to bring up the issue with their parents or caretakers.",
+            "Prevent sending and sharing of photos on the platform.",
+            "Use blocklists and language detection to ensure that users don't use harassing language or exchange sensitive information about themselves. Be sure not to block minority language like AAVE or LGTBQ+ language and slang.",
+          ],
+        },
+        {
+          icon: "phone",
+          kid: "Can develop intense parasocial feelings for celebrities or even chatbots.",
+          design: "Avoid designing chatbots based on a character that can even imply reciprocity of emotion or feeling.",
         },
       ],
     },

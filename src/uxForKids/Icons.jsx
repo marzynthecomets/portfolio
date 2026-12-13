@@ -261,6 +261,54 @@ const DRAW = {
       <path className="a-draw" d="M17 24l5 5 9-10" {...line} />
     </>
   ),
+  // --- Added Dec 13 for the new stage cards. Each reuses an animation class
+  // that already exists in ICON_CSS, so no new keyframes were needed. ---
+
+  // A crescent moon with a twinkling star: sleep.
+  moon: (
+    <>
+      <path className="a-float" d="M30 8a15 15 0 1 0 10 26A13 13 0 0 1 30 8z" {...line} fill={A} />
+      <path className="a-blink" d="M12 12v6M9 15h6" {...line} />
+    </>
+  ),
+  // Headphones with a sound wave pulsing out of one ear: listening volume.
+  headphones: (
+    <>
+      <path d="M10 30v-6a14 14 0 0 1 28 0v6" {...line} />
+      <rect x="7" y="28" width="7" height="12" rx="3" {...line} fill={A} />
+      <rect x="34" y="28" width="7" height="12" rx="3" {...line} fill={A} />
+      <path className="a-wave" d="M44 30c2 2 2 6 0 8" {...line} />
+    </>
+  ),
+  // A sun with turning rays: time outdoors.
+  sun: (
+    <>
+      <circle cx="24" cy="24" r="8" {...line} fill={A} />
+      <path className="a-spin" d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5L37 37M11 37l3.5-3.5M33.5 14.5L37 11" {...line} style={{ transformOrigin: "24px 24px" }} />
+    </>
+  ),
+  // A ball bouncing on a line: active, physical play.
+  ball: (
+    <>
+      <path d="M8 42h32" {...line} />
+      <circle className="a-hop" cx="24" cy="22" r="8" {...line} fill={A} />
+    </>
+  ),
+  // A little storm cloud with a wobbling bolt: getting overwhelmed.
+  storm: (
+    <>
+      <path d="M14 28a7 7 0 0 1 0-14 9 9 0 0 1 17-3 7 7 0 0 1 3 17z" {...line} />
+      <path className="a-wobble" d="M24 28l-4 7h6l-4 8" {...line} stroke={A} />
+    </>
+  ),
+  // Sparkles blinking out of step: too much flash at once.
+  sparkle: (
+    <>
+      <path className="a-blink" d="M16 8v12M10 14h12" {...line} stroke={A} />
+      <path className="a-blink2" d="M33 18v10M28 23h10" {...line} />
+      <path className="a-blink3" d="M18 30v10M13 35h10" {...line} />
+    </>
+  ),
   // A sock puppet that nods: pretend play.
   puppet: (
     <g className="a-nod" style={{ transformOrigin: "24px 40px" }}>

@@ -8,7 +8,7 @@ export const CASE_STUDIES = [
   { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" },
   { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" },
   { route: "nebo", label: "Nebo", href: "#/nebo" },
-  { route: "data-viz", label: "Data Visualization", href: "#/data-viz" },
+  { route: "data-viz", label: "Death: A Data Poem", href: "#/data-viz" }, // Menu text for the data poem page (route stays data-viz so old links work)
 ];
 export const RESEARCH = [
   { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" },

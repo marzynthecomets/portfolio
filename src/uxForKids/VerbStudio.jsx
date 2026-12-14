@@ -44,13 +44,28 @@ function Typewriter({ text, start }) {
 }
 
 // ---------------------------------------------------------------------------
-// Rich text: strings, plus { sparkle: "word" } pieces that glitter on hover.
+// Rich text: strings, plus two kinds of pieces:
+//   { sparkle: "word" }                     glitters on hover
+//   { bold: "text" }                        bold lead-in
+//   { define: "phrase", definition: "…" }   dotted underline; shows a little
+//                                           definition bubble on hover, focus or tap
 // ---------------------------------------------------------------------------
 
 function RichText({ parts }) {
   return parts.map((part, i) =>
     typeof part === "string" ? (
       <span key={i}>{part}</span>
+    ) : part.bold ? (
+      // { bold: "…" }: a bold lead-in, like "What I learned:"
+      <strong key={i} style={{ fontWeight: 700 }}>{part.bold}</strong>
+    ) : part.define ? (
+      // tabIndex makes it reachable by keyboard, and tapping it on a phone
+      // focuses it, which opens the bubble (CSS :focus below).
+      <span key={i} className="ufk-define" tabIndex={0} aria-describedby={`ufk-def-${i}`}>
+        {part.define}
+        {/* The bubble. role="tooltip" + aria-describedby lets screen readers read the definition. */}
+        <span id={`ufk-def-${i}`} role="tooltip" className="ufk-define-tip">{part.definition}</span>
+      </span>
     ) : (
       <span key={i} className="ufk-sparkle" tabIndex={0}>
         {part.sparkle}
@@ -219,6 +234,15 @@ export const VERB_CSS = `
 .ufk-star.s4 { --dx: 0px; --dy: -40px; animation-delay: .25s !important; color: #8B6CFF; -webkit-text-fill-color: #8B6CFF; }
 @keyframes ufk-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(90deg); } }
 
+/* Defined phrase: dotted underline says "there's more here"; the bubble sits above the phrase */
+.ufk-define { position: relative; text-decoration: underline dotted ${INK}; text-decoration-thickness: 2px;
+  text-underline-offset: 4px; cursor: help; outline-offset: 3px; }
+.ufk-define-tip { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px);
+  width: max-content; max-width: min(300px, 80vw); padding: 10px 14px; border-radius: 10px;
+  background: ${INK}; color: #fff; font-size: 15px; line-height: 1.4; font-weight: 400; text-align: left;
+  opacity: 0; pointer-events: none; transition: opacity 150ms, transform 150ms; z-index: 5; }
+.ufk-define:hover .ufk-define-tip, .ufk-define:focus .ufk-define-tip { opacity: 1; transform: translate(-50%, 0); }
+
 .ufk-play { position: absolute; inset: 0; width: 100%; border: none; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   font-family: 'DM Mono', monospace; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: ${INK}; }
@@ -228,5 +252,6 @@ export const VERB_CSS = `
 
 @media (prefers-reduced-motion: reduce) {
   .ufk-caret, .ufk-sparkle:hover, .ufk-sparkle:hover .ufk-star { animation: none !important; }
+  .ufk-define-tip { transition: none; }
 }
 `;

@@ -498,11 +498,12 @@ export const VERB = {
   pronunciation: "kə-ˌmyü-nə-ˈkā-shən",
   definition: "The act or process of using words, sounds, signs, or behavior to express or exchange information or to express thoughts, feelings, etc., to another person.",
   source: "Merriam-Webster",
-  question: "But what does communication look like at these stages?",
+  question: "But communication can mean many different things to kids, their relationships, and how they express themselves. Our challenge was to find out what mattered most at each stage.",
 };
 
 // One block per studio project. `paragraphs` can mix plain strings with
-// { sparkle: "word" } pieces (see RichText in VerbStudio.jsx).
+// { sparkle: "word" } pieces and { define: "phrase", definition: "…" } pieces
+// (see RichText in VerbStudio.jsx).
 export const STUDIOS = [
   {
     id: "preop",
@@ -516,7 +517,15 @@ export const STUDIOS = [
         " how young children learn. So many of the products for this stage are educational, like interactive picture books designed to teach pre-reading, math, and even STEM concepts.",
       ],
       [
-        "But our team are all from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the “word gap” for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
+        "But our team are all from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the ",
+        // { define, definition }: an underlined phrase that shows its definition on hover, focus or tap.
+        { define: "word gap", definition: "The difference in the number of words and language exposure young children hear and learn before starting school." },
+        " for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
+      ],
+      [
+        // { bold: "…" } renders in bold (see RichText). Sits right above the Little Lingo prototype.
+        { bold: "What I learned:" },
+        " In playtesting, it was so interesting to watch how testers (adults, but young at heart) wanted to explore beyond the playroom or hunted for Easter eggs or more to do. They also wished to explore more ways to play with and accessorize the toys in moments of self-expression. Some even wanted more narrative like a classic storybook. It’ll be fun to build those moments out in the future.",
       ],
     ],
     // Published Figma Make site, loaded in the tablet frame on tap.

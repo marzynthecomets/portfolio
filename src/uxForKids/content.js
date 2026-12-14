@@ -52,11 +52,13 @@ export const INTRO_BEATS = [
     id: "piano",
     text: "I took piano lessons.",
     widget: "piano", // A short row of keys that play notes
+    stack: true, // Sentence centered above, toy shown bigger underneath
   },
   {
     id: "study",
     text: "I studied.",
     widget: "papers", // A pile of blank papers that scatter from the pointer
+    stack: true, // Sentence centered above, toy shown bigger underneath
   },
   {
     id: "forgot",

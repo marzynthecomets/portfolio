@@ -30,7 +30,7 @@ const PENCILS = ["#E8505B", "#3B82C4", "#2E9E5B", "#F2A93B", "#8B6CFF"];
 export function Spirograph() {
   const canvasRef = useRef(null); // The drawing surface
   // Pen state lives in a ref, not React state, so drawing never triggers re-renders.
-  const state = useRef({ t: 0, last: null, gear: 0, pencil: 0, auto: null });
+  const state = useRef({ t: 0, last: null, gear: 0, pencil: 0, auto: null, finish: null });
   const [gearIndex, setGearIndex] = useState(0); // Which gear the button label shows
   const [done, setDone] = useState(false); // True once the current flower is complete
   const SIZE = 400; // CSS pixels: a third bigger than the first version (300)
@@ -95,19 +95,30 @@ export function Spirograph() {
 
   useEffect(() => {
     resetPaper(); // Paint the paper on first load
-    return () => cancelAnimationFrame(state.current.auto); // Stop any auto-draw when leaving
+    return () => { cancelAnimationFrame(state.current.auto); clearTimeout(state.current.finish); }; // Stop any auto-draw when leaving
   }, []);
 
   // MOUSE: just hovering draws. Every pixel the pointer travels turns the gear a little.
   // TOUCH: a finger can't hover, so a tap plays the rest of the flower by itself
   // (and the page can still scroll past the letter).
+  // Once a flower is started, it always gets finished: if the pointer rests for
+  // a moment or leaves the letter partway through, the pen finishes on its own.
+  const finishSoon = (delay = 500) => {
+    const s = state.current;
+    clearTimeout(s.finish);
+    s.finish = setTimeout(() => {
+      if (s.t > 0 && s.t < 2 * Math.PI * GEARS[s.gear].loops) autoDraw();
+    }, delay);
+  };
   const onMove = (e) => {
     if (e.pointerType !== "mouse") return;
     const s = state.current;
+    cancelAnimationFrame(s.auto); // Hovering again takes the pen back
     if (s.last) advance(Math.hypot(e.clientX - s.last[0], e.clientY - s.last[1]) * 0.07);
     s.last = [e.clientX, e.clientY];
+    finishSoon();
   };
-  const onLeave = () => { state.current.last = null; };
+  const onLeave = () => { state.current.last = null; finishSoon(150); };
   const autoDraw = () => {
     const s = state.current;
     cancelAnimationFrame(s.auto);
@@ -124,6 +135,7 @@ export function Spirograph() {
   const newGear = () => {
     const s = state.current;
     cancelAnimationFrame(s.auto);
+    clearTimeout(s.finish);
     s.gear = (s.gear + 1) % GEARS.length;
     s.pencil = (s.pencil + 1) % PENCILS.length;
     setGearIndex(s.gear);
@@ -142,7 +154,7 @@ export function Spirograph() {
         // Keyboard: focus the letter and press space, Enter or an arrow to draw.
         tabIndex={0}
         onKeyDown={(e) => {
-          if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); advance(1); }
+          if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); cancelAnimationFrame(state.current.auto); advance(1); finishSoon(); }
         }}
         role="img"
         aria-label="Lined letter paper. Hover over it, tap it, or press space to draw a spirograph."
@@ -215,10 +227,12 @@ function playNote(freq) {
   });
 }
 
-export function Piano() {
+export function Piano({ big = false }) {
   const [down, setDown] = useState(null); // Which key is pressed, for the pressed look
-  // White key width: 44px, or narrower on small phones so all 8 keys fit.
-  const W = typeof window !== "undefined" && window.innerWidth < 440 ? 38 : 44;
+  // White key width: 44px (about 80px when `big`), narrower on small phones so all 8 keys fit.
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const W = big ? Math.min(80, Math.floor((vw - 40 - 28) / 8)) : vw < 440 ? 38 : 44;
+  const S = W / 44; // Everything else scales with the key width
   const press = (k) => {
     playNote(k.f);
     setDown(k.note);
@@ -240,9 +254,9 @@ export function Piano() {
         style={{
           position: "relative",
           display: "flex",
-          padding: "28px 14px 14px",
+          padding: `${28 * S}px ${14 * S}px ${14 * S}px`,
           background: "#1B1530", // Dark lacquered case
-          borderRadius: 10,
+          borderRadius: 10 * S,
           boxShadow: "0 12px 32px rgba(16,9,76,.18)",
           maxWidth: "100%",
           overflowX: "auto",
@@ -257,7 +271,7 @@ export function Piano() {
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(k); } }}
             style={{
               width: W,
-              height: 150,
+              height: 150 * S,
               border: "1px solid #C9C4D6",
               borderRadius: "0 0 6px 6px",
               background: down === k.note ? "#ECE8F6" : "#FFFFFF",
@@ -267,9 +281,9 @@ export function Piano() {
               display: "flex",
               alignItems: "flex-end",
               justifyContent: "center",
-              paddingBottom: 8,
+              paddingBottom: 8 * S,
               fontFamily: FONT.mono,
-              fontSize: 11,
+              fontSize: Math.round(11 * Math.min(S, 1.4)),
               color: MUTED,
             }}
           >
@@ -285,10 +299,10 @@ export function Piano() {
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(k); } }}
             style={{
               position: "absolute",
-              top: 28,
-              left: 14 + (k.after + 1) * W - 14, // Straddles the line between two white keys
-              width: 28,
-              height: 92,
+              top: 28 * S,
+              left: 14 * S + (k.after + 1) * W - 14 * S, // Straddles the line between two white keys
+              width: 28 * S,
+              height: 92 * S,
               border: "none",
               borderRadius: "0 0 4px 4px",
               background: down === k.note ? "#4A3F6B" : "#15101F",
@@ -315,7 +329,18 @@ const SHEET_W = 140; // Each sheet
 const SHEET_H = 92;
 const PLANE = 0; // Which sheet folds itself into the airplane
 
-export function Papers() {
+export function Papers({ big = false }) {
+  // `big` (stacked beat): a wider box to fly through and larger sheets. Sized once, to fit the screen.
+  const dims = useRef(null);
+  if (!dims.current) {
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+    const roomy = big && vw >= 700; // Phones keep the regular size so the pile fits
+    const k = roomy ? 1.35 : 1;
+    dims.current = roomy
+      ? { BOX_W: Math.min(880, vw - 40), BOX_H: 460, SHEET_W: Math.round(SHEET_W * k), SHEET_H: Math.round(SHEET_H * k), k }
+      : { BOX_W, BOX_H, SHEET_W, SHEET_H, k };
+  }
+  const { BOX_W: BW, BOX_H: BH, SHEET_W: SW, SHEET_H: SH, k } = dims.current;
   const boxRef = useRef(null); // The area the papers live in
   const sheetRefs = useRef([]); // Each sheet's DOM node, moved directly for speed
   const planeRef = useRef(null); // The airplane's DOM node
@@ -327,8 +352,8 @@ export function Papers() {
   if (!sim.current) {
     sim.current = SHEETS.map((_, i) => {
       // Start in a loose pile near the middle of the box.
-      const hx = BOX_W / 2 + Math.cos(i * 2.4) * 60 + (i % 3) * 10;
-      const hy = BOX_H / 2 + Math.sin(i * 1.7) * 45 + (i % 4) * 8;
+      const hx = BW / 2 + (Math.cos(i * 2.4) * 60 + (i % 3) * 10) * k;
+      const hy = BH / 2 + (Math.sin(i * 1.7) * 45 + (i % 4) * 8) * k;
       return { x: hx, y: hy, vx: 0, vy: 0, hx, hy, rot: (i * 37) % 30 - 15 };
     });
   }
@@ -367,8 +392,9 @@ export function Papers() {
           const dx = p.x - pl.x;
           const dy = p.y - pl.y;
           const d = Math.hypot(dx, dy) || 1;
-          if (d < 120) {
-            const force = (120 - d) * (0.03 + Math.min(speed, 20) * 0.012);
+          const reach = 120 * k; // How close the plane has to get to shove a sheet
+          if (d < reach) {
+            const force = (reach - d) * (0.03 + Math.min(speed, 20) * 0.012);
             p.vx += (dx / d) * force;
             p.vy += (dy / d) * force;
           }
@@ -388,7 +414,7 @@ export function Papers() {
         }
         const el = sheetRefs.current[i];
         if (el) {
-          el.style.transform = `translate(${p.x - SHEET_W / 2}px, ${p.y - SHEET_H / 2}px) rotate(${p.rot + p.vx * 2}deg)`;
+          el.style.transform = `translate(${p.x - SW / 2}px, ${p.y - SH / 2}px) rotate(${p.rot + p.vx * 2}deg)`;
           // The plane's sheet fades out as it folds, and back in as it unfolds.
           if (i === PLANE) el.style.opacity = String(1 - pl.fold);
         }
@@ -398,7 +424,7 @@ export function Papers() {
       const pe = planeRef.current;
       if (pe) {
         pe.style.opacity = String(pl.fold);
-        pe.style.transform = `translate(${pl.x - 54}px, ${pl.y - 36}px) rotate(${pl.angle}rad) scale(${0.4 + pl.fold * 0.6})`;
+        pe.style.transform = `translate(${pl.x - 54}px, ${pl.y - 36}px) rotate(${pl.angle}rad) scale(${(0.4 + pl.fold * 0.6) * k})`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -436,7 +462,7 @@ export function Papers() {
         role="button"
         aria-label="A pile of papers. Move your pointer through it to fly a paper airplane, or press Enter to scatter them."
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scatter(); } }}
-        style={{ position: "relative", width: BOX_W, height: BOX_H, maxWidth: "100%", cursor: reduced ? "default" : "none" /* the plane stands in for the cursor */, outlineOffset: 4, touchAction: "pan-y" }}
+        style={{ position: "relative", width: BW, height: BH, maxWidth: "100%", cursor: reduced ? "default" : "none" /* the plane stands in for the cursor */, outlineOffset: 4, touchAction: "pan-y" }}
       >
         {SHEETS.map((key, i) => {
           const p = sim.current[i];
@@ -449,14 +475,14 @@ export function Papers() {
                 position: "absolute",
                 left: 0,
                 top: 0,
-                width: SHEET_W,
-                height: SHEET_H,
+                width: SW,
+                height: SH,
                 background: "#FFFFFF",
                 border: "1px solid #E2DFEA",
                 // Faint ruled lines drawn with a gradient.
-                backgroundImage: "repeating-linear-gradient(#fff 0 15px, #DCE7F5 15px 16px)",
+                backgroundImage: `repeating-linear-gradient(#fff 0 ${Math.round(15 * k)}px, #DCE7F5 ${Math.round(15 * k)}px ${Math.round(15 * k) + 1}px)`,
                 boxShadow: "0 2px 6px rgba(16,9,76,.10)",
-                transform: `translate(${p.x - SHEET_W / 2}px, ${p.y - SHEET_H / 2}px) rotate(${p.rot}deg)`,
+                transform: `translate(${p.x - SW / 2}px, ${p.y - SH / 2}px) rotate(${p.rot}deg)`,
                 willChange: "transform",
                 zIndex: i === PLANE ? 1 : 0,
               }}
@@ -470,11 +496,40 @@ export function Papers() {
           viewBox="0 0 72 48"
           width="108" // Drawn at 72×48, shown 1.5× so it reads next to the big sheets
           height="72"
-          style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 2, transformOrigin: "54px 36px", filter: "drop-shadow(0 6px 6px rgba(16,9,76,.18))" }}
+          style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 2, transformOrigin: "54px 36px", filter: "drop-shadow(0 3px 2px rgba(16,9,76,.10)) drop-shadow(0 14px 10px rgba(16,9,76,.12))" }}
         >
-          <path d="M2 22 L70 4 L30 30 Z" fill="#FFFFFF" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M30 30 L70 4 L40 44 Z" fill="#EEF2FA" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M30 30 L34 40 L40 44" fill="none" stroke="#B9B4CC" strokeWidth="1.5" strokeLinejoin="round" />
+          {/* Folded from the same ruled paper as the pile: same faint blue lines, same pale edge.
+              Shading gives it some depth: the far wing catches the light, the near wing and
+              the keel underneath fall into shadow. Strokes stay hairline at any scale. */}
+          <defs>
+            <pattern id="ufk-plane-rule-far" width="6" height="8.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+              <rect width="6" height="8.5" fill="none" />
+              <line x1="0" y1="8.2" x2="6" y2="8.2" stroke="#DCE7F5" strokeWidth="0.5" />
+            </pattern>
+            <pattern id="ufk-plane-rule-near" width="6" height="8.5" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
+              <rect width="6" height="8.5" fill="none" />
+              <line x1="0" y1="8.2" x2="6" y2="8.2" stroke="#D3DFF0" strokeWidth="0.5" />
+            </pattern>
+            <linearGradient id="ufk-plane-far" x1="70" y1="22" x2="4" y2="6" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#FFFFFF" />
+              <stop offset="1" stopColor="#F7F8FC" />
+            </linearGradient>
+            <linearGradient id="ufk-plane-near" x1="30" y1="24" x2="10" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#EEF1F8" />
+              <stop offset="1" stopColor="#FAFBFE" />
+            </linearGradient>
+          </defs>
+          {/* Far wing */}
+          <path d="M70 22 L3 5 L27 24 Z" fill="url(#ufk-plane-far)" />
+          <path d="M70 22 L3 5 L27 24 Z" fill="url(#ufk-plane-rule-far)" stroke="#D9D5E4" strokeWidth="0.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* Keel: the folded-under part, in shadow */}
+          <path d="M70 22 L27 24 L39 38 Z" fill="#D9DFEC" stroke="#CFCADB" strokeWidth="0.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* Near wing */}
+          <path d="M70 22 L27 24 L8 41 Z" fill="url(#ufk-plane-near)" />
+          <path d="M70 22 L27 24 L8 41 Z" fill="url(#ufk-plane-rule-near)" stroke="#D9D5E4" strokeWidth="0.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* Center crease: a bright edge with a soft shadow line beside it */}
+          <path d="M27 24.4 L70 22.4" stroke="#C9C4D6" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
+          <path d="M27 23.6 L70 21.8" stroke="#FFFFFF" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
       <figcaption style={{ fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Fly through the pile</figcaption>

@@ -26,6 +26,8 @@ export function Beat({ beat, isMobile }) {
   const [ref, seen] = useInView({ threshold: 0.4 }); // Fade in the first time it's 40% visible
   const Widget = WIDGETS[beat.widget]; // undefined for plain sentences and the flicker beat
   const flicker = beat.widget === "flicker";
+  const stack = !!beat.stack; // Centered sentence on top, bigger toy below
+  const sideBySide = Widget && !isMobile && !stack;
   return (
     <section
       ref={ref}
@@ -33,9 +35,10 @@ export function Beat({ beat, isMobile }) {
       style={{
         minHeight: isMobile ? "70vh" : "85vh", // Roughly a screen per beat
         display: "grid",
-        gridTemplateColumns: Widget && !isMobile ? "1fr 1fr" : "1fr", // Text | toy side by side on desktop
+        gridTemplateColumns: sideBySide ? "1fr 1fr" : "1fr", // Text | toy side by side on desktop
+        alignContent: "center",
         alignItems: "center",
-        gap: isMobile ? 32 : 64,
+        gap: isMobile ? 32 : stack ? 48 : 64,
         padding: isMobile ? "48px 20px" : "64px 64px",
         maxWidth: 1200,
         margin: "0 auto",
@@ -49,9 +52,9 @@ export function Beat({ beat, isMobile }) {
           fontSize: isMobile ? 28 : 44,
           lineHeight: 1.2,
           color: INK,
-          maxWidth: "20ch",
-          justifySelf: Widget || isMobile ? "start" : "center",
-          textAlign: Widget || isMobile ? "left" : "center",
+          maxWidth: stack ? "none" : "20ch",
+          justifySelf: stack ? "center" : Widget || isMobile ? "start" : "center",
+          textAlign: stack ? "center" : Widget || isMobile ? "left" : "center",
           // Simple entrance: fade and rise. The flicker beat handles its own opacity.
           opacity: flicker ? undefined : seen ? 1 : 0,
           transform: seen ? "none" : "translateY(16px)",
@@ -61,8 +64,8 @@ export function Beat({ beat, isMobile }) {
         {beat.text}
       </p>
       {Widget && (
-        <div style={{ justifySelf: "center", opacity: seen ? 1 : 0, transition: "opacity 900ms ease 250ms" }}>
-          <Widget photo={beat.photo} /> {/* Toys ignore `photo`; the snapshot uses it */}
+        <div style={{ justifySelf: "center", maxWidth: "100%", opacity: seen ? 1 : 0, transition: "opacity 900ms ease 250ms" }}>
+          <Widget photo={beat.photo} big={stack} /> {/* Toys ignore `photo`; the snapshot uses it. `big` = stacked beat */}
         </div>
       )}
     </section>

@@ -34,7 +34,7 @@ function Typewriter({ text, start }) {
   }, [start, reduced, text]);
 
   return (
-    <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: "clamp(18px, 2.2vw, 26px)", lineHeight: 1.5, color: INK, maxWidth: "40ch" }}>
+    <p style={{ margin: "0 auto", fontFamily: FONT.mono, fontSize: "clamp(18px, 2.2vw, 26px)", lineHeight: 1.5, color: INK, maxWidth: "40ch" }}>
       {/* Screen readers get the whole definition at once instead of letter by letter */}
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
@@ -324,7 +324,7 @@ export default function VerbStudio({ isMobile }) {
   const [ref, seen] = useInView({ threshold: 0.4 });
   return (
     <>
-      <section ref={ref} aria-labelledby="ufk-verb" style={{ padding: isMobile ? "80px 20px 40px" : "140px 64px 64px", maxWidth: 1100, margin: "0 auto" }}>
+      <section ref={ref} aria-labelledby="ufk-verb" style={{ padding: isMobile ? "80px 20px 40px" : "140px 64px 64px", maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
         <h2 id="ufk-verb" style={{ margin: "0 0 40px", fontFamily: FONT.display, fontWeight: 400, fontSize: isMobile ? 32 : 56, lineHeight: 1.1, color: INK }}>
           {VERB.heading}
         </h2>
@@ -336,7 +336,7 @@ export default function VerbStudio({ isMobile }) {
         {VERB.definition ? (
           <Typewriter text={VERB.definition} start={seen} />
         ) : (
-          <Placeholder height={90} style={{ marginTop: 20, maxWidth: 640 }}>Dictionary definition<br />TODO(Mars): add VERB.definition in content.js</Placeholder>
+          <Placeholder height={90} style={{ margin: "20px auto 0", maxWidth: 640 }}>Dictionary definition<br />TODO(Mars): add VERB.definition in content.js</Placeholder>
         )}
         {VERB.source && <p style={{ margin: "12px 0 0", fontFamily: FONT.mono, fontSize: 12, color: MUTED }}>— {VERB.source}</p>}
       </section>

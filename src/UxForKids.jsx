@@ -39,7 +39,10 @@ export default function UxForKids() {
           {PAGE.eyebrow}
         </p>
         <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 400, fontSize: isMobile ? 40 : 72, lineHeight: 1.05, color: INK }}>
-          {PAGE.title}
+          {/* Break after the question mark: "Designing for Kids?" / "Not Child's Play" */}
+          {PAGE.title.split(/(?<=\?) /).map((part, i) => (
+            <span key={i} style={{ display: "block" }}>{part}</span>
+          ))}
         </h1>
         <p aria-hidden="true" style={{ margin: "32px 0 0", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Scroll ↓</p>
       </header>

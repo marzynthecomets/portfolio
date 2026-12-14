@@ -70,13 +70,13 @@ export const INTRO_BEATS = [
 export const CUTE_FUN_FLASHY = {
   before: "When you forget how to play and ",
   hoverPhrase: "what it was like to be a kid", // Hover or tap reveals the photo
-  middle: ", it’s easy to think that designing for kids just means designing ",
+  middle: ", it’s easy to think that designing for kids just means designing things that are ",
   words: [
     { word: "cute" }, // Pink clay
     { word: "fun" }, // Orange toy plastic
     { word: "flashy" }, // Purple chrome
   ],
-  after: " things.",
+  after: "", // Nothing after the 3D words; they end the sentence
   // TODO(Mars): photo at public/ux-for-kids/kid-hover.jpg, plus alt text.
   kidPhoto: { src: "/ux-for-kids/kid-hover.jpg", alt: "" },
 };
@@ -539,7 +539,18 @@ export const STUDIOS = [
     stage: "Concrete Operational Stage",
     project: "Faerie Charm",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
-    paragraphs: [], // TODO(Mars): your Concrete Op copy
+    paragraphs: [
+      [
+        "For this stage, we were inspired by the deep friendships and connections kids form, especially young girls. The classic friendship bracelet, braided and traded on the playground. We were also inspired by the magic of growing up and discovering the world. There are many fantasy games for kids, but we wanted to design a game that centered on playing together and supporting one another in solving problems, in this case, mazes.",
+      ],
+      [
+        "The game features “faerie names” or pseudonyms for kids to pick for their own privacy and safety and one-time use join codes for shared gameplay. The charms in the game both function as power-ups in play but also as a means of self-expression and sharing with friends. Friends are also able to send “scrolls” or pre-set messages and emojis to each other.",
+      ],
+      [
+        { bold: "What I learned:" },
+        " It was really fun to watch people play. I appreciated seeing how some players aided each other by giving tips and directions and encouragement while others played competitively, trying to beat each other to the remaining gems in each maze. Some even used the emoji sending to playfully spam each other. I also learned that while playful, certain UI elements were confusing to players and needed to be more traditionally designed for clarity and usability. Communication learnings indeed!",
+      ],
+    ],
     // Live on GitHub Pages (marzynthecomets/faeriecharm). Built for phones, so it gets the phone frame.
     embed: { url: "https://marzynthecomets.github.io/faeriecharm/", frame: "phone", title: "Faerie Charm" },
   },

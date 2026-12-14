@@ -141,7 +141,7 @@ export function CuteFunFlashy({ isMobile }) {
       style={{
         minHeight: "85vh",
         display: "flex",
-        flexDirection: "column", // Sentence, then the 3D words, then "things."
+        flexDirection: "column", // Sentence, then the 3D words (and any `after` text)
         justifyContent: "center",
         padding: isMobile ? "48px 20px" : "64px",
         maxWidth: 1100,
@@ -153,10 +153,10 @@ export function CuteFunFlashy({ isMobile }) {
         <KidPhrase text={c.hoverPhrase} photo={c.kidPhoto} />
         {c.middle.trimEnd() /* Drop the trailing space before the 3D words */}
         {/* Screen readers can't see the 3D words, so they read them here instead */}
-        <span className="ufk-sr"> {c.words.map((w) => w.word).join(", ").replace(/, (?=[^,]*$)/, " and ")}</span>
+        <span className="ufk-sr"> {c.words.map((w) => w.word).join(", ").replace(/, (?=[^,]*$)/, " and ")}{c.after.trim() || "."}</span>
       </p>
       <Words3D isMobile={isMobile} />
-      <p style={{ ...sentence, textAlign: "right" }}>{c.after.trim()}</p>
+      {c.after.trim() && <p style={{ ...sentence, textAlign: "right" }}>{c.after.trim()}</p>}
     </section>
   );
 }

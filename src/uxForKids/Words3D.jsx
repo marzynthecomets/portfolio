@@ -336,7 +336,7 @@ async function start(box, isMobile) {
 
 // A pretend photo studio for the chrome to reflect: a big sphere painted
 // light at the top and dark below a "horizon," plus four glowing strips.
-function makeStudio(THREE) {
+export function makeStudio(THREE) {
   const studio = new THREE.Scene();
 
   // Paint the gradient onto a tiny canvas, then wrap it around a sphere.

@@ -596,6 +596,8 @@ export const CLOSING = {
   photos: [
     { src: "/ux-for-kids/closing-playtest.jpg", alt: "Students playtesting the Hot Take Court game in class." },
     { src: "/ux-for-kids/closing-me.jpg", alt: "Mars sitting at their laptop, smiling at the camera while they work on the Faerie Charm game." },
+    // TODO(Mars): alt text below is a plain placeholder description; edit as you like.
+    { src: "/ux-for-kids/closing-kid.jpg", alt: "Mars as a little kid in pink, grinning ear to ear with arms flung out." },
   ],
   sketches: { src: "/ux-for-kids/closing-sketches.jpg", alt: "Sketches Mars drew during the process." },
 };

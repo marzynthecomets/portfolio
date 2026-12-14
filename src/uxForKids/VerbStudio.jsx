@@ -1,11 +1,12 @@
 // "Entering the Verb Studio": the typed-out dictionary definition, then one
 // section per studio project with its playable prototype, then the closing.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { VERB, STUDIOS, CLOSING } from "./content.js";
 import { Placeholder, Photo } from "./Bits.jsx";
 import { Beat } from "./IntroBeats.jsx";
 import { Icon } from "./Icons.jsx";
+import Necklace3D from "./Necklace3D.jsx";
 import { useInView, useReducedMotion } from "./hooks.js";
 import { INK, MUTED, ACCENT, FONT } from "./look.js";
 
@@ -34,7 +35,7 @@ function Typewriter({ text, start }) {
   }, [start, reduced, text]);
 
   return (
-    <p style={{ margin: "0 auto", fontFamily: FONT.mono, fontSize: "clamp(18px, 2.2vw, 26px)", lineHeight: 1.5, color: INK, maxWidth: "40ch" }}>
+    <p style={{ margin: "0 auto", fontFamily: FONT.mono, fontSize: "clamp(18px, 2.2vw, 26px)", lineHeight: 1.5, color: INK, maxWidth: "62ch" }}>
       {/* Screen readers get the whole definition at once instead of letter by letter */}
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
@@ -268,16 +269,23 @@ const TORN = (() => {
   return `polygon(${pts.join(", ")})`;
 })();
 
-function TornSketch({ sketch, style }) {
+function TornSketch({ sketch, style, isMobile }) {
   const sheet = { clipPath: TORN, background: "#FFFDF6", padding: "28px 22px" };
+  const wrapRef = useRef(null);
+  // Kid Mars's necklace (from the last photo), tossed over the sheet's top-right corner:
+  // one end hangs off the top edge, the other off the right edge.
+  const neck = isMobile
+    ? { width: 250, height: 210, left: [50, 10], right: [244, 130], style: { position: "absolute", top: -30, right: -10 } }
+    : { width: 330, height: 270, left: [70, 14], right: [316, 170], style: { position: "absolute", top: -36, right: -36 } };
   return (
     // drop-shadow on the wrapper follows the torn outline (box-shadow would be clipped away)
-    <div style={{ filter: "drop-shadow(0 2px 2px rgba(16,9,76,.10)) drop-shadow(0 12px 18px rgba(16,9,76,.12))", transform: "rotate(1.2deg)", ...style }}>
+    <div ref={wrapRef} style={{ position: "relative", filter: "drop-shadow(0 2px 2px rgba(16,9,76,.10)) drop-shadow(0 12px 18px rgba(16,9,76,.12))", transform: "rotate(1.2deg)", ...style }}>
       <FlipCard
         label="Flip the sketches to read their description"
         front={<div style={sheet}><Photo src={sketch.src} alt={sketch.alt} label="Sketches" style={{ width: "100%", height: "auto", mixBlendMode: "multiply" }} /></div>}
         back={<BackNote text={sketch.alt} style={{ ...sheet, background: "#F7F4EA" }} />}
       />
+      <Necklace3D {...neck} targetRef={wrapRef} />
     </div>
   );
 }
@@ -309,9 +317,15 @@ function Closing({ isMobile }) {
           {c.photos[0] && <Polaroid photo={c.photos[0]} rotate={-3} width={isMobile ? 320 : 380} />}
           {c.photos[1] && <Polaroid photo={c.photos[1]} rotate={4} width={isMobile ? 220 : 230} style={isMobile ? null : { marginTop: -40, marginLeft: 140, position: "relative", zIndex: 1 }} />}
         </div>
-        {c.sketches && <TornSketch sketch={c.sketches} />}
+        {c.sketches && <TornSketch sketch={c.sketches} isMobile={isMobile} />}
       </div>
-      <p style={{ margin: "28px 0 0", textAlign: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Tap a photo or the sketches to flip them over</p>
+      {/* The last word: kid Mars, on their own at the very end */}
+      {c.photos[2] && (
+        <div style={{ display: "flex", justifyContent: "center", marginTop: isMobile ? 40 : 64 }}>
+          <Polaroid photo={c.photos[2]} rotate={-2.5} width={isMobile ? 300 : 420} />
+        </div>
+      )}
+      <p style={{ margin: "28px 0 0", textAlign: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Tap a photo or the sketches to flip them over, or give the necklace a wiggle</p>
     </section>
   );
 }

@@ -674,3 +674,4 @@ const smallButton = {
   padding: "4px 12px",
   cursor: "pointer",
 };
+

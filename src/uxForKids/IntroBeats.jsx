@@ -51,7 +51,7 @@ export function Beat({ beat, isMobile }) {
         style={{
           margin: 0,
           fontFamily: FONT.display,
-          fontSize: isMobile ? 28 : 44,
+          fontSize: isMobile ? 28 : 36, // Story sentences (was 44 on desktop)
           lineHeight: 1.2,
           color: INK,
           maxWidth: stack || flicker ? "none" : "20ch", // The flicker line stays on one line where it fits
@@ -136,9 +136,10 @@ export function CuteFunFlashy({ isMobile }) {
   const sentence = {
     margin: 0,
     fontFamily: FONT.display,
-    fontSize: isMobile ? 28 : 44,
+    fontSize: isMobile ? 28 : 36,
     lineHeight: 1.35,
     color: INK,
+    textAlign: "center",
     opacity: seen ? 1 : 0, // Fades in when scrolled to
     transition: "opacity 700ms ease",
   };

@@ -33,13 +33,14 @@ export default function Stages({ isMobile }) {
       <h2
         id="ufk-stages-lead"
         style={{
-          margin: "0 0 48px",
+          margin: "0 auto 48px", // Centered block
           fontFamily: FONT.display,
           fontWeight: 400,
-          fontSize: isMobile ? 28 : 44,
+          fontSize: isMobile ? 28 : 36,
           lineHeight: 1.2,
           color: INK,
           maxWidth: "24ch",
+          textAlign: "center",
           opacity: seen ? 1 : 0,
           transition: "opacity 700ms ease",
         }}
@@ -109,8 +110,8 @@ export default function Stages({ isMobile }) {
                   position: "absolute",
                   top: "50%",
                   left: `calc(14px + (100% - 28px) * ${i / (STAGES.length - 1)})`, // Same spot the thumb sits on for this stop
-                  width: 20,
-                  height: 20,
+                  width: 28, // Same size as the slider thumb
+                  height: 28,
                   transform: "translate(-50%, -50%)",
                   borderRadius: "50%",
                   background: "#FFFFFF",
@@ -473,7 +474,7 @@ export const STAGES_CSS = `
 .ufk-slider::-webkit-slider-runnable-track { height: 4px; background: ${INK}; border-radius: 2px; }
 .ufk-slider::-moz-range-track { height: 4px; background: ${INK}; border-radius: 2px; }
 .ufk-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: var(--accent); border: 3px solid ${INK}; transition: background 300ms; }
-.ufk-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 3px solid ${INK}; }
+.ufk-slider::-moz-range-thumb { width: 22px; height: 22px; box-sizing: content-box; border-radius: 50%; background: var(--accent); border: 3px solid ${INK}; }
 .ufk-slider:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 4px; }
 
 .ufk-explore {

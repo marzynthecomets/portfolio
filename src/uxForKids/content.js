@@ -56,7 +56,7 @@ export const INTRO_BEATS = [
   },
   {
     id: "study",
-    text: "I studied.",
+    text: "I studied. A lot.",
     widget: "papers", // A pile of blank papers that scatter from the pointer
     stack: true, // Sentence centered above, toy shown bigger underneath
   },
@@ -71,7 +71,7 @@ export const INTRO_BEATS = [
 // (their look is set in Words3D.jsx); this list is what screen readers hear.
 export const CUTE_FUN_FLASHY = {
   before: "When you forget how to play and ",
-  hoverPhrase: "what it was like to be a kid", // Hover or tap reveals the photo
+  hoverPhrase: "what it was like to be a kid", // Shown as plain text (the hover photo is off)
   middle: ", it’s easy to think that designing for kids just means designing things that are ",
   words: [
     { word: "cute" }, // Pink clay
@@ -501,7 +501,11 @@ export const VERB = {
   definition: "The act or process of using words, sounds, signs, or behavior to express or exchange information or to express thoughts, feelings, etc., to another person.",
   source: "Merriam-Webster",
   // Its own scrollytelling beat (same look as the intro beats), with a snapshot to the right.
-  question: "But communication can mean many different things to kids, their relationships, and how they express themselves. Our challenge was to find out what mattered most at each stage.",
+  // An array shows as separate paragraphs within the beat.
+  question: [
+    "But communication can mean many different things to kids, their relationships, and how they express themselves.",
+    "Our challenge was to find out what mattered most at each stage.",
+  ],
   // TODO(Mars): alt text is a plain placeholder description; edit as you like.
   questionPhoto: { src: "/ux-for-kids/kid-communicate.jpg", alt: "Two dressed-up kids at a party: a grinning girl in a tiara with her arm around a little boy in a red tie", position: "50% 30%" },
 };
@@ -577,8 +581,18 @@ export const STUDIOS = [
   },
 ];
 
-// TODO(Mars): your closing. An array of paragraphs; empty shows a TODO slot.
+// The closing. The heading's `typed` word types itself out when it scrolls in.
+// Then the paragraphs, then the photos (polaroids) and the sketches (torn paper).
 export const CLOSING = {
-  heading: "",
-  paragraphs: [],
+  heading: { before: "But what do I want to ", typed: "communicate", after: "?" },
+  paragraphs: [
+    "To me, designing for kids is about creating worlds in which kids can imagine better ones, in which they can see themselves as anything they want to be or doing whatever they want to do.",
+    "The word “communicate” was a challenge since as a child, I was very introverted and often lost in the world of books.",
+    "I struggled to learn how to play with others, preferring parallel play. It is only as an adult that I have truly gotten to learn the value of play and how it can connect us with others and discover parts of ourselves we never knew existed.",
+  ],
+  photos: [
+    { src: "/ux-for-kids/closing-playtest.jpg", alt: "Students playtesting the Hot Take Court game in class." },
+    { src: "/ux-for-kids/closing-me.jpg", alt: "Mars sitting at their laptop, smiling at the camera while they work on the Faerie Charm game." },
+  ],
+  sketches: { src: "/ux-for-kids/closing-sketches.jpg", alt: "Sketches Mars drew during the process." },
 };

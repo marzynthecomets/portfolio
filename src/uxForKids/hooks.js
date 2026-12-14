@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 //   const [ref, seen] = useInView();   <div ref={ref}>…</div>
 //   once = true  → stays true after the first time it's seen (good for entrances)
 //   once = false → flips back to false when it scrolls away (good for pausing loops)
-export function useInView({ threshold = 0.35, once = true } = {}) {
+//   rootMargin   → shrink the "screen" used for the check, e.g. "-35% 0px -35% 0px"
+//                  only counts it once it reaches the middle band of the screen
+export function useInView({ threshold = 0.35, once = true, rootMargin = "0px" } = {}) {
   const ref = useRef(null); // The element we're watching
   const [inView, setInView] = useState(false); // Whether it's on screen right now
 
@@ -24,11 +26,11 @@ export function useInView({ threshold = 0.35, once = true } = {}) {
           setInView(false); // Scrolled away, and we care about that
         }
       },
-      { threshold } // How much of it must be visible (0–1) to count
+      { threshold, rootMargin } // How much of it must be visible (0–1) to count, and where
     );
     io.observe(el);
     return () => io.disconnect(); // Clean up when the component goes away
-  }, [threshold, once]);
+  }, [threshold, once, rootMargin]);
 
   return [ref, inView];
 }

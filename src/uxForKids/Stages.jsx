@@ -98,7 +98,29 @@ export default function Stages({ isMobile }) {
                 </button>
               ))}
             </div>
-            {/* The slider itself. Styled in STAGES_CSS so the thumb takes the stage color. */}
+            {/* The slider itself. Styled in STAGES_CSS so the thumb takes the stage color.
+                Empty circles mark the other stops; clicks pass through them to the slider. */}
+            <div style={{ position: "relative", marginTop: 8 }}>
+            {STAGES.map((s, i) => i !== index && (
+              <span
+                key={s.id}
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: `calc(14px + (100% - 28px) * ${i / (STAGES.length - 1)})`, // Same spot the thumb sits on for this stop
+                  width: 20,
+                  height: 20,
+                  transform: "translate(-50%, -50%)",
+                  borderRadius: "50%",
+                  background: "#FFFFFF",
+                  border: `3px solid ${INK}`,
+                  boxSizing: "border-box",
+                  pointerEvents: "none",
+                  zIndex: 1,
+                }}
+              />
+            ))}
             <input
               className="ufk-slider"
               type="range"
@@ -109,8 +131,9 @@ export default function Stages({ isMobile }) {
               onChange={(e) => setIndex(Number(e.target.value))}
               aria-label="Developmental stage"
               aria-valuetext={`${stage.name}, ${stage.ages}`} // Screen readers hear the name, not "1"
-              style={{ "--accent": ACCENT[stage.id], width: "100%" }}
+              style={{ "--accent": ACCENT[stage.id], width: "100%", display: "block", margin: 0, position: "relative" }}
             />
+            </div>
           </div>
 
           {/* ---- The card for the chosen stage ---- */}

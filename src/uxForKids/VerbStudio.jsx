@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { VERB, STUDIOS, CLOSING } from "./content.js";
-import { Placeholder } from "./Bits.jsx";
+import { Placeholder, Photo } from "./Bits.jsx";
 import { Beat } from "./IntroBeats.jsx";
 import { useInView, useReducedMotion } from "./hooks.js";
 import { INK, MUTED, ACCENT, FONT } from "./look.js";
@@ -170,6 +170,137 @@ function Studio({ studio, isMobile }) {
 }
 
 // ---------------------------------------------------------------------------
+// Closing: the heading types out its last word, then Mars's take, then the
+// photos as polaroids and the sketches on a torn-out sheet.
+// ---------------------------------------------------------------------------
+
+// Types one word out (with a blinking caret) once `start` is true.
+function TypedWord({ word, start }) {
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!start) return undefined;
+    if (reduced) { setN(word.length); return undefined; }
+    let i = 0;
+    let timer;
+    const type = () => { i += 1; setN(i); if (i < word.length) timer = setTimeout(type, 60 + Math.random() * 70); };
+    timer = setTimeout(type, 500);
+    return () => clearTimeout(timer);
+  }, [start, reduced, word]);
+  return (
+    <>
+      <span className="sr-only">{word}</span>
+      <span aria-hidden="true">
+        {word.slice(0, n)}
+        {n < word.length && <span className="ufk-caret">▍</span>}
+      </span>
+    </>
+  );
+}
+
+// A card that flips over on click, tap, Enter or space to show what's on the back
+// (here: the image's description, written on the back like a note).
+function FlipCard({ front, back, label, style }) {
+  const [flipped, setFlipped] = useState(false);
+  const reduced = useReducedMotion();
+  return (
+    <button
+      type="button"
+      aria-pressed={flipped}
+      aria-label={label}
+      onClick={() => setFlipped((f) => !f)}
+      className="ufk-flip"
+      style={{ display: "block", width: "100%", padding: 0, border: "none", background: "none", cursor: "pointer", perspective: 1400, font: "inherit", textAlign: "inherit", ...style }}
+    >
+      <div style={{ position: "relative", transformStyle: "preserve-3d", transition: reduced ? "none" : "transform 650ms cubic-bezier(.2,.7,.2,1)", transform: flipped ? "rotateY(180deg)" : "none" }}>
+        <div style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>{front}</div>
+        <div aria-hidden={!flipped} style={{ position: "absolute", inset: 0, transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>{back}</div>
+      </div>
+    </button>
+  );
+}
+
+// What's written on the back of a photo or sheet.
+function BackNote({ text, style }) {
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, boxSizing: "border-box", ...style }}>
+      <p style={{ margin: 0, fontFamily: FONT.hand, fontSize: 30, lineHeight: 1.15, color: INK, textAlign: "center", transform: "rotate(-2deg)" }}>{text}</p>
+    </div>
+  );
+}
+
+function Polaroid({ photo, rotate, width, style }) {
+  const frame = { padding: "12px 12px 44px", background: "#fff", boxShadow: "0 1px 3px rgba(16,9,76,.10), 0 14px 34px rgba(16,9,76,.14)" };
+  return (
+    <figure style={{ margin: 0, width, maxWidth: "100%", transform: `rotate(${rotate}deg)`, ...style }}>
+      <FlipCard
+        label="Flip the photo to read its description"
+        front={<div style={frame}><Photo src={photo.src} alt={photo.alt} label="Photo" style={{ width: "100%", height: "auto" }} /></div>}
+        back={<BackNote text={photo.alt} style={{ ...frame, padding: 28, background: "#FBFAF6" }} />}
+      />
+    </figure>
+  );
+}
+
+// A jagged edge for torn paper: a fixed set of points so it doesn't change between renders.
+const TORN = (() => {
+  const pts = [];
+  let seed = 7;
+  const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let x = 0; x <= 100; x += 2.5) pts.push(`${x}% ${(rand() * 2.2).toFixed(2)}%`); // Top edge
+  for (let x = 100; x >= 0; x -= 2.5) pts.push(`${x}% ${(100 - rand() * 2.6).toFixed(2)}%`); // Bottom edge
+  return `polygon(${pts.join(", ")})`;
+})();
+
+function TornSketch({ sketch, style }) {
+  const sheet = { clipPath: TORN, background: "#FFFDF6", padding: "28px 22px" };
+  return (
+    // drop-shadow on the wrapper follows the torn outline (box-shadow would be clipped away)
+    <div style={{ filter: "drop-shadow(0 2px 2px rgba(16,9,76,.10)) drop-shadow(0 12px 18px rgba(16,9,76,.12))", transform: "rotate(1.2deg)", ...style }}>
+      <FlipCard
+        label="Flip the sketches to read their description"
+        front={<div style={sheet}><Photo src={sketch.src} alt={sketch.alt} label="Sketches" style={{ width: "100%", height: "auto", mixBlendMode: "multiply" }} /></div>}
+        back={<BackNote text={sketch.alt} style={{ ...sheet, background: "#F7F4EA" }} />}
+      />
+    </div>
+  );
+}
+
+function Closing({ isMobile }) {
+  const [ref, seen] = useInView({ threshold: 0.5 });
+  const c = CLOSING;
+  const body = { margin: "0 0 20px", fontFamily: FONT.body, fontSize: isMobile ? 18 : 21, lineHeight: 1.6, color: INK, maxWidth: "62ch" };
+  return (
+    <section aria-label="Closing reflection" style={{ padding: isMobile ? "64px 20px 96px" : "120px 64px 160px", maxWidth: 1100, margin: "0 auto" }}>
+      <h2 ref={ref} style={{ margin: "0 0 36px", fontFamily: FONT.display, fontWeight: 400, fontSize: isMobile ? 30 : 48, lineHeight: 1.15, color: INK }}>
+        {c.heading.before}
+        <TypedWord word={c.heading.typed} start={seen} />
+        {c.heading.after}
+      </h2>
+      {c.paragraphs.map((t, i) => <p key={i} style={body}>{t}</p>)}
+
+      {/* A little desk of keepsakes: two polaroids and the sketch sheet */}
+      <div
+        style={{
+          marginTop: isMobile ? 48 : 80,
+          display: "grid",
+          gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(0, 1.5fr)",
+          gap: isMobile ? 36 : 40,
+          alignItems: "center",
+        }}
+      >
+        <div style={{ position: "relative", display: "flex", flexDirection: isMobile ? "column" : "column", alignItems: "center", gap: isMobile ? 28 : 0 }}>
+          {c.photos[0] && <Polaroid photo={c.photos[0]} rotate={-3} width={isMobile ? 320 : 380} />}
+          {c.photos[1] && <Polaroid photo={c.photos[1]} rotate={4} width={isMobile ? 220 : 230} style={isMobile ? null : { marginTop: -40, marginLeft: 140, position: "relative", zIndex: 1 }} />}
+        </div>
+        {c.sketches && <TornSketch sketch={c.sketches} />}
+      </div>
+      <p style={{ margin: "28px 0 0", textAlign: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Tap a photo or the sketches to flip them over</p>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // The whole section
 // ---------------------------------------------------------------------------
 
@@ -199,21 +330,7 @@ export default function VerbStudio({ isMobile }) {
 
       {STUDIOS.map((s) => <Studio key={s.id} studio={s} isMobile={isMobile} />)}
 
-      {/* Closing: Mars's own take */}
-      <section aria-label="Closing reflection" style={{ padding: isMobile ? "64px 20px 96px" : "120px 64px 160px", maxWidth: 900, margin: "0 auto" }}>
-        {CLOSING.paragraphs.length === 0 ? (
-          <Placeholder height={220}>Closing: your own take<br />TODO(Mars): write CLOSING in content.js</Placeholder>
-        ) : (
-          <>
-            {CLOSING.heading && (
-              <h2 style={{ margin: "0 0 28px", fontFamily: FONT.display, fontWeight: 400, fontSize: isMobile ? 30 : 48, lineHeight: 1.15, color: INK }}>{CLOSING.heading}</h2>
-            )}
-            {CLOSING.paragraphs.map((t, i) => (
-              <p key={i} style={{ margin: "0 0 20px", fontFamily: FONT.body, fontSize: isMobile ? 18 : 21, lineHeight: 1.6, color: INK, maxWidth: "62ch" }}>{t}</p>
-            ))}
-          </>
-        )}
-      </section>
+      <Closing isMobile={isMobile} />
     </>
   );
 }
@@ -243,6 +360,8 @@ export const VERB_CSS = `
   background: ${INK}; color: #fff; font-size: 15px; line-height: 1.4; font-weight: 400; text-align: left;
   opacity: 0; pointer-events: none; transition: opacity 150ms, transform 150ms; z-index: 5; }
 .ufk-define:hover .ufk-define-tip, .ufk-define:focus .ufk-define-tip { opacity: 1; transform: translate(-50%, 0); }
+
+.ufk-flip:focus-visible { outline: 3px solid ${INK}; outline-offset: 6px; }
 
 .ufk-play { position: absolute; inset: 0; width: 100%; border: none; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;

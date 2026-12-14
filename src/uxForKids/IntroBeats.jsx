@@ -23,9 +23,11 @@ const WIDGETS = { spirograph: Spirograph, piano: Piano, papers: Papers, photo: S
 
 // One beat: a sentence that fades up as it scrolls in, with an optional toy.
 export function Beat({ beat, isMobile }) {
-  const [ref, seen] = useInView({ threshold: 0.4 }); // Fade in the first time it's 40% visible
-  const Widget = WIDGETS[beat.widget]; // undefined for plain sentences and the flicker beat
   const flicker = beat.widget === "flicker";
+  // Most beats fade in the first time they're 40% visible. The flicker beat waits until the
+  // sentence reaches the middle of the screen, and plays again each time you come back to it.
+  const [ref, seen] = useInView(flicker ? { threshold: 0, once: false, rootMargin: "-38% 0px -38% 0px" } : { threshold: 0.4 });
+  const Widget = WIDGETS[beat.widget]; // undefined for plain sentences and the flicker beat
   const stack = !!beat.stack; // Centered sentence on top, bigger toy below
   const sideBySide = Widget && !isMobile && !stack;
   return (
@@ -52,7 +54,7 @@ export function Beat({ beat, isMobile }) {
           fontSize: isMobile ? 28 : 44,
           lineHeight: 1.2,
           color: INK,
-          maxWidth: stack ? "none" : "20ch",
+          maxWidth: stack || flicker ? "none" : "20ch", // The flicker line stays on one line where it fits
           justifySelf: stack ? "center" : Widget || isMobile ? "start" : "center",
           textAlign: stack ? "center" : Widget || isMobile ? "left" : "center",
           // Simple entrance: fade and rise. The flicker beat handles its own opacity.
@@ -61,7 +63,9 @@ export function Beat({ beat, isMobile }) {
           transition: "opacity 700ms ease, transform 700ms ease",
         }}
       >
-        {beat.text}
+        {Array.isArray(beat.text)
+          ? beat.text.map((t, i) => <span key={i} style={{ display: "block", marginTop: i ? "0.8em" : 0 }}>{t}</span>) // Several paragraphs in one beat
+          : beat.text}
       </p>
       {Widget && (
         <div style={{ justifySelf: "center", maxWidth: "100%", opacity: seen ? 1 : 0, transition: "opacity 900ms ease 250ms" }}>
@@ -153,7 +157,7 @@ export function CuteFunFlashy({ isMobile }) {
     >
       <p style={sentence}>
         {c.before}
-        <KidPhrase text={c.hoverPhrase} photo={c.kidPhoto} />
+        {c.hoverPhrase /* Plain text now; the hover photo (KidPhrase) is switched off */}
         {c.middle.trimEnd() /* Drop the trailing space before the 3D words */}
         {/* Screen readers can't see the 3D words, so they read them here instead */}
         <span className="ufk-sr"> {c.words.map((w) => w.word).join(", ").replace(/, (?=[^,]*$)/, " and ")}{c.after.trim() || "."}</span>
@@ -181,10 +185,11 @@ export const INTRO_CSS = `
 @keyframes ufk-pop { from { opacity: 0; transform: translate(-50%, 6px) rotate(-3deg) scale(.9); } }
 
 /* Flicker like a dying bulb, then settle to faint. */
-.ufk-flicker { animation: ufk-flicker 2.6s linear forwards; }
+/* Holds steady for about 1.6s so it can be read, then flickers out over ~2.4s. */
+.ufk-flicker { animation: ufk-flicker 4s linear forwards; }
 @keyframes ufk-flicker {
-  0% { opacity: 1; } 8% { opacity: .2; } 10% { opacity: 1; } 18% { opacity: .1; } 22% { opacity: .9; }
-  30% { opacity: .3; } 34% { opacity: .8; } 50% { opacity: .15; } 55% { opacity: .5; } 100% { opacity: .22; }
+  0% { opacity: 1; } 40% { opacity: 1; } 45% { opacity: .2; } 46% { opacity: 1; } 51% { opacity: .1; } 53% { opacity: .9; }
+  58% { opacity: .3; } 60% { opacity: .8; } 70% { opacity: .15; } 73% { opacity: .5; } 100% { opacity: .22; }
 }
 
 /* Caprasimo, used by the flat fallback of the 3D words (the 3D reads the same file). */

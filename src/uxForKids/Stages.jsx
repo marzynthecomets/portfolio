@@ -448,7 +448,7 @@ function FlipCard({ pair, index, tabLabel }) {
         {/* ---- Back: the design consideration, in the stage color ---- */}
         <span
           aria-hidden={!flipped}
-          style={{ ...face, transform: "rotateY(180deg)", background: "var(--accent)", border: `2px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, justifyContent: "center" }}
+          style={{ ...face, transform: "rotateY(180deg)", background: "color-mix(in srgb, var(--accent) 16%, white)" /* Pastel stage wash, like the Explore buttons */, border: `2px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, justifyContent: "center" }}
         >
           <span style={{ fontFamily: FONT.mono, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>{tabLabel} Consideration in Design</span>
           {designs.length === 0 ? (

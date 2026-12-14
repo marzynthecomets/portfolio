@@ -463,7 +463,7 @@ export function Papers({ big = false }) {
     const roomy = big && vw >= 700; // Phones keep the regular size so the pile fits
     const k = roomy ? 1.35 : 1;
     dims.current = roomy
-      ? { BOX_W: Math.min(880, vw - 40), BOX_H: 460, SHEET_W: Math.round(SHEET_W * k), SHEET_H: Math.round(SHEET_H * k), k }
+      ? { BOX_W: Math.min(880, vw - 40), BOX_H: 360, SHEET_W: Math.round(SHEET_W * k), SHEET_H: Math.round(SHEET_H * k), k }
       : { BOX_W, BOX_H, SHEET_W, SHEET_H, k };
   }
   const { BOX_W: BW, BOX_H: BH, SHEET_W: SW, SHEET_H: SH, k } = dims.current;

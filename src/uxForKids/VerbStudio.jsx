@@ -274,9 +274,17 @@ function TornSketch({ sketch, style, isMobile }) {
   const wrapRef = useRef(null);
   // Kid Mars's necklace (from the last photo), tossed over the sheet's top-right corner:
   // one end hangs off the top edge, the other off the right edge.
-  const neck = isMobile
-    ? { width: 250, height: 210, left: [50, 10], right: [244, 130], style: { position: "absolute", top: -30, right: -10 } }
-    : { width: 330, height: 270, left: [70, 14], right: [316, 170], style: { position: "absolute", top: -36, right: -36 } };
+  // The drawing area reaches well past the corner (PAD on every side) so a bead pulled
+  // away from the sheet stays visible instead of being cut off at the canvas edge.
+  const PAD = isMobile ? 60 : 140;
+  const base = isMobile
+    ? { width: 250, height: 210, left: [50, 10], right: [244, 130], top: -30, right0: -10 }
+    : { width: 330, height: 270, left: [70, 14], right: [316, 170], top: -36, right0: -36 };
+  const neck = {
+    width: base.width + PAD * 2, height: base.height + PAD * 2,
+    left: [base.left[0] + PAD, base.left[1] + PAD], right: [base.right[0] + PAD, base.right[1] + PAD],
+    style: { position: "absolute", top: base.top - PAD, right: base.right0 - PAD, maxWidth: "none", zIndex: 3 },
+  };
   return (
     // drop-shadow on the wrapper follows the torn outline (box-shadow would be clipped away)
     <div ref={wrapRef} style={{ position: "relative", filter: "drop-shadow(0 2px 2px rgba(16,9,76,.10)) drop-shadow(0 12px 18px rgba(16,9,76,.12))", transform: "rotate(1.2deg)", ...style }}>
@@ -295,7 +303,7 @@ function Closing({ isMobile }) {
   const c = CLOSING;
   const body = { margin: "0 0 20px", fontFamily: FONT.body, fontSize: isMobile ? 18 : 21, lineHeight: 1.6, color: INK, maxWidth: "62ch" };
   return (
-    <section aria-label="Closing reflection" style={{ padding: isMobile ? "64px 20px 96px" : "120px 64px 160px", maxWidth: 1100, margin: "0 auto" }}>
+    <section aria-label="Closing reflection" style={{ padding: isMobile ? "64px 20px 96px" : "120px 64px 160px", maxWidth: 1100, margin: "0 auto", overflowX: "clip" /* The necklace's wide drawing area never makes the page scroll sideways */ }}>
       <h2 ref={ref} style={{ margin: "0 0 36px", fontFamily: FONT.display, fontWeight: 400, fontSize: isMobile ? 30 : 48, lineHeight: 1.15, color: INK }}>
         {c.heading.before}
         <TypedWord word={c.heading.typed} start={seen} />
@@ -316,15 +324,11 @@ function Closing({ isMobile }) {
         <div style={{ position: "relative", display: "flex", flexDirection: isMobile ? "column" : "column", alignItems: "center", gap: isMobile ? 28 : 0 }}>
           {c.photos[0] && <Polaroid photo={c.photos[0]} rotate={-3} width={isMobile ? 320 : 380} />}
           {c.photos[1] && <Polaroid photo={c.photos[1]} rotate={4} width={isMobile ? 220 : 230} style={isMobile ? null : { marginTop: -40, marginLeft: 140, position: "relative", zIndex: 1 }} />}
+          {/* Kid Mars, tucked into the pile, overlapping the others a little */}
+          {c.photos[2] && <Polaroid photo={c.photos[2]} rotate={-6} width={isMobile ? 280 : 300} style={isMobile ? null : { marginTop: -110, marginLeft: -150, position: "relative", zIndex: 2 }} />}
         </div>
         {c.sketches && <TornSketch sketch={c.sketches} isMobile={isMobile} />}
       </div>
-      {/* The last word: kid Mars, on their own at the very end */}
-      {c.photos[2] && (
-        <div style={{ display: "flex", justifyContent: "center", marginTop: isMobile ? 40 : 64 }}>
-          <Polaroid photo={c.photos[2]} rotate={-2.5} width={isMobile ? 300 : 420} />
-        </div>
-      )}
       <p style={{ margin: "28px 0 0", textAlign: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>Tap a photo or the sketches to flip them over, or give the necklace a wiggle</p>
     </section>
   );

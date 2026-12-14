@@ -133,6 +133,7 @@ async function build(box, { W, H, left, right }) {
   BEADS.forEach((c, i) => { kinds.push(c); if (i < BEADS.length - 1) kinds.push("spacer"); });
   for (let i = 0; i < BARE; i++) kinds.push("bare");
   const half = (k) => (k === "bare" ? 0 : k === "spacer" ? SPACER : BEAD_LEN);
+  const radius = (k) => (k === "spacer" ? 4.6 : k === "bare" || k === "knot" ? 0 : BEAD_W + 1); // For bumping into each other
   const kindsAll = ["knot", ...kinds, "knot"];
   const rest = []; // Each link's length: beads sit snug against their neighbors
   for (let i = 0; i < kindsAll.length - 1; i++) rest.push(Math.max(12, half(kindsAll[i]) + half(kindsAll[i + 1]) + 1));
@@ -193,6 +194,19 @@ async function build(box, { W, H, left, right }) {
         a.x += dx * f * wa; a.y += dy * f * wa; b.x -= dx * f * wb; b.y -= dy * f * wb;
       }
       for (let i = 1; i < last; i++) pts[i].y = Math.min(H - 16, pts[i].y);
+      // Beads are solid: push apart any two that overlap (neighbors are handled by the links).
+      for (let i = 1; i < last; i++) {
+        const ri = radius(pts[i].kind); if (!ri) continue;
+        for (let j = i + 2; j < last; j++) {
+          const rj = radius(pts[j].kind); if (!rj) continue;
+          const a = pts[i], b = pts[j];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, min = ri + rj;
+          if (d >= min) continue;
+          const wa = i === grabbed ? 0 : 1, wb = j === grabbed ? 0 : 1; if (!(wa + wb)) continue;
+          const f = (min - d) / d / (wa + wb);
+          a.x -= dx * f * wa; a.y -= dy * f * wa; b.x += dx * f * wb; b.y += dy * f * wb;
+        }
+      }
     }
   };
 

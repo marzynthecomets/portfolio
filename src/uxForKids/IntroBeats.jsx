@@ -26,7 +26,7 @@ export function Beat({ beat, isMobile }) {
   const flicker = beat.widget === "flicker";
   // Most beats fade in the first time they're 40% visible. The flicker beat waits until the
   // sentence reaches the middle of the screen, and plays again each time you come back to it.
-  const [ref, seen] = useInView(flicker ? { threshold: 0, once: false, rootMargin: "-38% 0px -38% 0px" } : { threshold: 0.4 });
+  const [ref, seen] = useInView(flicker ? { threshold: 0, once: false, rootMargin: "-30% 0px -30% 0px" } : { threshold: 0.4 });
   const Widget = WIDGETS[beat.widget]; // undefined for plain sentences and the flicker beat
   const stack = !!beat.stack; // Centered sentence on top, bigger toy below
   const sideBySide = Widget && !isMobile && !stack;
@@ -40,7 +40,7 @@ export function Beat({ beat, isMobile }) {
         gridTemplateColumns: sideBySide ? "1fr 1fr" : "1fr", // Text | toy side by side on desktop
         alignContent: "center",
         alignItems: "center",
-        gap: isMobile ? 32 : stack ? 48 : 64,
+        gap: isMobile ? 32 : stack ? 24 : 64,
         padding: isMobile ? "48px 20px" : "64px 64px",
         maxWidth: 1200,
         margin: "0 auto",
@@ -186,11 +186,11 @@ export const INTRO_CSS = `
 @keyframes ufk-pop { from { opacity: 0; transform: translate(-50%, 6px) rotate(-3deg) scale(.9); } }
 
 /* Flicker like a dying bulb, then settle to faint. */
-/* Holds steady for about 1.6s so it can be read, then flickers out over ~2.4s. */
-.ufk-flicker { animation: ufk-flicker 4s linear forwards; }
+/* Holds steady for about 0.5s, then flickers out over ~2.5s. */
+.ufk-flicker { animation: ufk-flicker 3s linear forwards; }
 @keyframes ufk-flicker {
-  0% { opacity: 1; } 40% { opacity: 1; } 45% { opacity: .2; } 46% { opacity: 1; } 51% { opacity: .1; } 53% { opacity: .9; }
-  58% { opacity: .3; } 60% { opacity: .8; } 70% { opacity: .15; } 73% { opacity: .5; } 100% { opacity: .22; }
+  0% { opacity: 1; } 16% { opacity: 1; } 22% { opacity: .2; } 24% { opacity: 1; } 31% { opacity: .1; } 34% { opacity: .9; }
+  41% { opacity: .3; } 44% { opacity: .8; } 57% { opacity: .15; } 61% { opacity: .5; } 100% { opacity: .22; }
 }
 
 /* Caprasimo, used by the flat fallback of the 3D words (the 3D reads the same file). */

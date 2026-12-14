@@ -478,7 +478,8 @@ export const STAGES_CSS = `
 
 .ufk-explore {
   font-family: 'DM Mono', monospace; font-size: 15px; letter-spacing: .08em; text-transform: uppercase;
-  color: ${INK}; background: var(--accent); border: 2px solid ${INK}; border-radius: 999px;
+  color: ${INK}; background: color-mix(in srgb, var(--accent) 16%, white); /* Same pastel wash as behind the stage photo */
+  border: 2px solid ${INK}; border-radius: 999px;
   padding: 14px 24px; cursor: pointer; box-shadow: 0 4px 0 ${INK}; transition: transform 120ms, box-shadow 120ms;
 }
 .ufk-explore:hover { transform: translateY(-2px); box-shadow: 0 6px 0 ${INK}; }
@@ -489,7 +490,8 @@ export const STAGES_CSS = `
   background: #fff; border: 2px solid ${INK}; border-radius: 999px; padding: 10px 20px; cursor: pointer;
   transition: background 150ms;
 }
-.ufk-pill[aria-selected="true"] { background: var(--accent); }
+/* Selected tab: the stage's pastel wash, plus bold text and a raised navy edge so it doesn't rely on color alone */
+.ufk-pill[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, white); font-weight: 700; box-shadow: 0 3px 0 ${INK}; }
 .ufk-pill:focus-visible, .ufk-explore:focus-visible { outline: 3px solid ${INK}; outline-offset: 3px; }
 
 .ufk-card-in { animation: ufk-card 500ms ease-out; }

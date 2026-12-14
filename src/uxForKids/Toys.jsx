@@ -26,12 +26,12 @@ const GEARS = [
   { R: 105, r: 40, d: 32, loops: 8 }, // 21 petals
 ];
 // Dense flowers take many turns, so speed scales with length: any gear finishes
-// in about the same amount of hovering (or ~4 seconds when it draws itself).
+// in about the same amount of hovering (or ~11 seconds when it draws itself).
 const curveEnd = (g) => 2 * Math.PI * g.loops;
-const HOVER_PX_TO_FINISH = 650; // Pixels of pointer travel to draw a whole flower
-const AUTO_FRAMES_TO_FINISH = 240; // ~4s at 60fps
+const HOVER_PX_TO_FINISH = 2200; // Pixels of pointer travel to draw a whole flower
+const AUTO_FRAMES_TO_FINISH = 660; // ~11s at 60fps, slow enough to watch the gear roll
 // Colored pencil shades, picked to feel like a kid's pencil box.
-const PENCILS = ["#E8505B", "#3B82C4", "#2E9E5B", "#F2A93B", "#8B6CFF"];
+const PENCILS = ["#E8505B", "#3B82C4", "#2E9E5B", "#BF7A14", "#8B6CFF"]; // Each ≥3:1 on white, so the gear buttons pass WCAG non-text contrast
 
 export function Spirograph() {
   const canvasRef = useRef(null); // The drawing surface
@@ -220,7 +220,7 @@ export function Spirograph() {
           // Keyboard: focus the letter and press space, Enter or an arrow to draw.
           tabIndex={0}
           onKeyDown={(e) => {
-            if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); cancelAnimationFrame(state.current.auto); advance(curveEnd(GEARS[state.current.gear]) / 40); finishSoon(); }
+            if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); cancelAnimationFrame(state.current.auto); advance(curveEnd(GEARS[state.current.gear]) / 120); finishSoon(); }
           }}
           role="img"
           aria-label="Lined letter paper with a spirograph ring. Pick a gear, then hover over the paper, tap it, or press space to draw."
@@ -262,14 +262,15 @@ export function Spirograph() {
                 aria-checked={on}
                 aria-label={`${g.r}-tooth gear`}
                 onClick={() => pickGear(i)}
-                style={{ border: "none", background: "none", padding: 2, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: on ? INK : MUTED, font: "inherit", fontSize: 11 }}
+                style={{ border: "none", background: "none", padding: 2, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: on ? INK : MUTED, font: "inherit", fontSize: 11, fontWeight: on ? 700 : 400 }}
               >
                 <svg width={(rad + 2) * 2} height={(rad + 2) * 2} aria-hidden="true" style={{ transition: "transform 200ms", transform: on ? "rotate(20deg) scale(1.08)" : "none" }}>
-                  <path d={path + "Z"} fill={on ? c : c + "33"} stroke={c} strokeWidth="1.2" strokeLinejoin="round" />
+                  {/* Selected: solid fill plus a navy outline, so it doesn't rely on color alone */}
+                  <path d={path + "Z"} fill={on ? c : c + "33"} stroke={on ? INK : c} strokeWidth={on ? 2.2 : 1.2} strokeLinejoin="round" />
                   <circle cx={rad + 2} cy={rad + 2} r={rad * 0.22} fill="#FFFDF6" />
                   <circle cx={rad + 2 + rad * 0.55} cy={rad + 2} r="2" fill="#FFFDF6" />
                 </svg>
-                {g.r}
+                <span style={{ borderBottom: `2px solid ${on ? INK : "transparent"}`, paddingBottom: 1 }}>{g.r}</span>
               </button>
             );
           })}
@@ -304,6 +305,22 @@ const BLACK = [
   { note: "A#4", f: 466.16, after: 5, key: "u" },
 ];
 
+// The long desktop keyboard: three octaves, C3 to C6. The computer keys still play
+// the middle octave (A–K, W/E/T/Y/U) and carry on up: L ; ' and O P ] for the next notes.
+const LONG = (() => {
+  const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const letters = { C4: "a", D4: "s", E4: "d", F4: "f", G4: "g", A4: "h", B4: "j", C5: "k", D5: "l", E5: ";", F5: "'",
+    "C#4": "w", "D#4": "e", "F#4": "t", "G#4": "y", "A#4": "u", "C#5": "o", "D#5": "p", "F#5": "]" };
+  const white = [], black = [];
+  for (let midi = 48; midi <= 84; midi++) { // C3 … C6
+    const name = names[midi % 12] + (Math.floor(midi / 12) - 1);
+    const k = { note: name, f: 440 * 2 ** ((midi - 69) / 12), key: letters[name] };
+    if (name.includes("#")) black.push({ ...k, after: white.length - 1 });
+    else white.push(k);
+  }
+  return { white, black };
+})();
+
 let audioCtx = null; // One shared audio engine, made on the first key press (browsers require a click first)
 
 // Play one soft, piano-ish note: two quiet oscillators with a quick fade.
@@ -329,10 +346,19 @@ function playNote(freq) {
 
 export function Piano({ big = false }) {
   const [down, setDown] = useState(null); // Which key is pressed, for the pressed look
-  // White key width: 44px (about 80px when `big`), narrower on small phones so all 8 keys fit.
   const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
-  const W = big ? Math.min(80, Math.floor((vw - 40 - 28) / 8)) : vw < 440 ? 38 : 44;
-  const S = W / 44; // Everything else scales with the key width
+  // Big on a wide screen: the long three-octave keyboard. Otherwise the short 8-key one.
+  const long = big && vw >= 900;
+  const WHITE_KEYS = long ? LONG.white : WHITE;
+  const BLACK_KEYS = long ? LONG.black : BLACK;
+  // White key width: fits the keyboard to the screen (44px normally, up to 80px for the big short one).
+  const W = long
+    ? Math.min(54, Math.floor((Math.min(vw - 128, 1136) - 28) / WHITE_KEYS.length))
+    : big ? Math.min(80, Math.floor((vw - 40 - 28) / 8)) : vw < 440 ? 38 : 44;
+  const S = W / 44; // Padding, corners and labels scale with the key width
+  const KEY_H = long ? 240 : 150 * S; // The long keyboard keeps tall keys even though they're narrower
+  const BLACK_W = long ? Math.round(W * 0.6) : 28 * S;
+  const BLACK_H = long ? 148 : 92 * S;
   const press = (k) => {
     playNote(k.f);
     setDown(k.note);
@@ -341,7 +367,7 @@ export function Piano({ big = false }) {
 
   // Computer-keyboard play while the piano has focus: A–K for white, W/E/T/Y/U for black.
   const onKeyDown = (e) => {
-    const k = [...WHITE, ...BLACK].find((x) => x.key === e.key.toLowerCase());
+    const k = [...WHITE_KEYS, ...BLACK_KEYS].find((x) => x.key && x.key === e.key.toLowerCase());
     if (k && !e.repeat) { e.preventDefault(); press(k); }
   };
 
@@ -349,7 +375,7 @@ export function Piano({ big = false }) {
     <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
       <div
         role="group"
-        aria-label="Piano. Click the keys, or use letters A through K."
+        aria-label={long ? "Piano, three octaves. Click the keys, or use the letter keys A through apostrophe for the middle notes." : "Piano. Click the keys, or use letters A through K."}
         onKeyDown={onKeyDown}
         style={{
           position: "relative",
@@ -362,7 +388,7 @@ export function Piano({ big = false }) {
           overflowX: "auto",
         }}
       >
-        {WHITE.map((k) => (
+        {WHITE_KEYS.map((k) => (
           <button
             key={k.note}
             type="button"
@@ -371,7 +397,7 @@ export function Piano({ big = false }) {
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(k); } }}
             style={{
               width: W,
-              height: 150 * S,
+              height: KEY_H,
               border: "1px solid #C9C4D6",
               borderRadius: "0 0 6px 6px",
               background: down === k.note ? "#ECE8F6" : "#FFFFFF",
@@ -387,10 +413,10 @@ export function Piano({ big = false }) {
               color: MUTED,
             }}
           >
-            {k.key.toUpperCase()}
+            {k.key ? k.key.toUpperCase() : ""}
           </button>
         ))}
-        {BLACK.map((k) => (
+        {BLACK_KEYS.map((k) => (
           <button
             key={k.note}
             type="button"
@@ -400,9 +426,9 @@ export function Piano({ big = false }) {
             style={{
               position: "absolute",
               top: 28 * S,
-              left: 14 * S + (k.after + 1) * W - 14 * S, // Straddles the line between two white keys
-              width: 28 * S,
-              height: 92 * S,
+              left: 14 * S + (k.after + 1) * W - BLACK_W / 2, // Straddles the line between two white keys
+              width: BLACK_W,
+              height: BLACK_H,
               border: "none",
               borderRadius: "0 0 4px 4px",
               background: down === k.note ? "#4A3F6B" : "#15101F",

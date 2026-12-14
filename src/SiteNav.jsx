@@ -14,9 +14,14 @@ export const RESEARCH = [
   { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" },
   { route: "queering-intake-forms", label: "Queering Intake Form Design", href: "#/queering-intake-forms" },
 ];
+// Curiosity Corner: class reflections and experiments.
+export const CURIOSITY = [
+  { route: "ux-for-kids", label: "Design for Kids", href: "#/ux-for-kids" },
+];
 const MENUS = [
   { label: "Design", items: CASE_STUDIES },
   { label: "Health Research", items: RESEARCH },
+  { label: "Curiosity Corner", items: CURIOSITY },
 ];
 
 // Text that turns bold without moving anything around it: an invisible bold
@@ -238,7 +243,10 @@ export default function SiteNav({ isMobile, current }) {
         <div style={{ ...plex, display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end", alignItems: "baseline" }}>
           <NavMenu label="Design" items={CASE_STUDIES} current={current} textStyle={plex} />
           <span aria-hidden="true">&amp;</span>
-          <NavMenu label="Health Research" items={RESEARCH} current={current} textStyle={plex} align="right" />
+          <NavMenu label="Health Research" items={RESEARCH} current={current} textStyle={plex} />
+          <span aria-hidden="true">&amp;</span>
+          {/* Last menu sits against the right edge, so its dropdown opens leftward */}
+          <NavMenu label="Curiosity Corner" items={CURIOSITY} current={current} textStyle={plex} align="right" />
         </div>
       )}
     </nav>

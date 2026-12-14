@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { VERB, STUDIOS, CLOSING } from "./content.js";
 import { Placeholder } from "./Bits.jsx";
+import { Beat } from "./IntroBeats.jsx";
 import { useInView, useReducedMotion } from "./hooks.js";
 import { INK, MUTED, ACCENT, FONT } from "./look.js";
 
@@ -191,10 +192,10 @@ export default function VerbStudio({ isMobile }) {
           <Placeholder height={90} style={{ marginTop: 20, maxWidth: 640 }}>Dictionary definition<br />TODO(Mars): add VERB.definition in content.js</Placeholder>
         )}
         {VERB.source && <p style={{ margin: "12px 0 0", fontFamily: FONT.mono, fontSize: 12, color: MUTED }}>— {VERB.source}</p>}
-        <p style={{ margin: "72px 0 0", fontFamily: FONT.display, fontSize: isMobile ? 24 : 34, lineHeight: 1.25, color: INK, maxWidth: "26ch" }}>
-          {VERB.question}
-        </p>
       </section>
+
+      {/* The question gets its own scrollytelling beat, photo on the right */}
+      <Beat beat={{ id: "communication", text: VERB.question, widget: "photo", photo: VERB.questionPhoto }} isMobile={isMobile} />
 
       {STUDIOS.map((s) => <Studio key={s.id} studio={s} isMobile={isMobile} />)}
 

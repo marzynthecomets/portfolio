@@ -488,8 +488,8 @@ export const STAGES = [
 // ---------------------------------------------------------------------------
 
 export const VERB = {
-  heading: "Entering the Verb Studio",
-  lead: "Our verb was:",
+  heading: "So how do we put these ideas into practice?",
+  lead: "Our verb for inspiration was:",
   word: "Communicate",
   // Typed out like a typewriter.
   // Merriam-Webster, "communication," sense 1a (checked on merriam-webster.com, Dec 2026).
@@ -498,7 +498,10 @@ export const VERB = {
   pronunciation: "kə-ˌmyü-nə-ˈkā-shən",
   definition: "The act or process of using words, sounds, signs, or behavior to express or exchange information or to express thoughts, feelings, etc., to another person.",
   source: "Merriam-Webster",
+  // Its own scrollytelling beat (same look as the intro beats), with a snapshot to the right.
   question: "But communication can mean many different things to kids, their relationships, and how they express themselves. Our challenge was to find out what mattered most at each stage.",
+  // TODO(Mars): alt text is a plain placeholder description; edit as you like.
+  questionPhoto: { src: "/ux-for-kids/kid-communicate.jpg", alt: "Two dressed-up kids at a party: a grinning girl in a tiara with her arm around a little boy in a red tie", position: "50% 30%" },
 };
 
 // One block per studio project. `paragraphs` can mix plain strings with
@@ -520,7 +523,7 @@ export const STUDIOS = [
         "But our team are all from immigrant families that have a different problem. We all have mother tongues we grow farther from every day. We wanted to tackle the ",
         // { define, definition }: an underlined phrase that shows its definition on hover, focus or tap.
         { define: "word gap", definition: "The difference in the number of words and language exposure young children hear and learn before starting school." },
-        " for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages.",
+        " for kids from bilingual families like ours that are struggling to keep our language. So we created a playroom that comes to life to teach pre-literate kids vocabulary in two languages. The game features large and some pulsing buttons, open-ended play, and audio voiceover from the characters since kids at this stage have limited fine motor skills, have their own ideas of playtime, and are not yet able to read.",
       ],
       [
         // { bold: "…" } renders in bold (see RichText). Sits right above the Little Lingo prototype.

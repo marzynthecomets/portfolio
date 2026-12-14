@@ -22,7 +22,7 @@ function Snapshot({ photo }) {
 const WIDGETS = { spirograph: Spirograph, piano: Piano, papers: Papers, photo: Snapshot };
 
 // One beat: a sentence that fades up as it scrolls in, with an optional toy.
-function Beat({ beat, isMobile }) {
+export function Beat({ beat, isMobile }) {
   const [ref, seen] = useInView({ threshold: 0.4 }); // Fade in the first time it's 40% visible
   const Widget = WIDGETS[beat.widget]; // undefined for plain sentences and the flicker beat
   const flicker = beat.widget === "flicker";

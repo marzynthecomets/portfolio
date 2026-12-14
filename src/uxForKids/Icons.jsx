@@ -385,6 +385,103 @@ const DRAW = {
       <path d="M18 26h12" {...line} />
     </g>
   ),
+
+  // ---- Studio paragraph icons (picked from the "Studio paragraph icons" canvas board) ----
+  // 1B: three alphabet blocks; the top "A" block wobbles.
+  blocks: (
+    <>
+      <rect x="5" y="25" width="17" height="17" rx="2" {...line} />
+      <rect x="26" y="25" width="17" height="17" rx="2" {...line} />
+      <circle cx="13.5" cy="33.5" r="3.5" {...line} />
+      <path d="M31 30l7 7M38 30l-7 7" {...line} />
+      <g className="a-wobble" style={{ transformOrigin: "24px 24px" }}>
+        <rect x="15.5" y="7" width="17" height="17" rx="2" {...line} fill={A} />
+        <path d="M19.5 20l4.5-10 4.5 10M21.2 16.5h5.6" {...line} />
+      </g>
+    </>
+  ),
+  // 2A: two overlapping speech bubbles, one per language; the second one bobs.
+  twolang: (
+    <>
+      <path d="M8 6h18a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H14l-6 5v-5a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" {...line} fill="#fff" />
+      <path d="M9 13h12M9 17h7" {...line} />
+      <g className="a-float">
+        <path d="M22 20h18a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-1v5l-6-5H22a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" {...line} fill={A} />
+        <path d="M23 27h15M23 31h9" {...line} />
+      </g>
+    </>
+  ),
+  // 3A: a magnifying glass searching around, a star inside it.
+  magnify: (
+    <g className="a-drift">
+      <circle cx="20" cy="20" r="13" {...line} fill="#fff" />
+      <path d="M20 13l2 4.3 4.7.5-3.5 3.2 1 4.6L20 23.2l-4.2 2.4 1-4.6-3.5-3.2 4.7-.5z" {...line} strokeWidth="2" fill={A} />
+      <path d="M29.5 29.5L43 43" {...line} />
+    </g>
+  ),
+  // 4A: a friendship bracelet; the heart charm beats.
+  bracelet: (
+    <>
+      {[0, 1, 2, 3, 4, 6, 7, 8, 9].map((i) => {
+        const t = (i * 2 * Math.PI) / 10 - Math.PI / 2;
+        return <circle key={i} cx={24 + 13 * Math.cos(t)} cy={20 + 13 * Math.sin(t)} r="3.4" {...line} fill="#fff" />;
+      })}
+      <path d="M24 33v3" {...line} />
+      <path className="a-beat" style={{ transformOrigin: "24px 40px" }} d="M24 43c-4.8-3-5.4-6.1-3.7-7.8 1.7-1.7 3.4-.7 3.7 1 .3-1.7 2-2.7 3.7-1 1.7 1.7 1.1 4.8-3.7 7.8z" {...line} strokeWidth="2" fill={A} />
+    </>
+  ),
+  // 5C: a message scroll; the heart on it beats.
+  scroll: (
+    <>
+      <rect x="12" y="10" width="24" height="28" {...line} />
+      <rect x="8" y="5" width="32" height="7" rx="3.5" {...line} fill="#fff" />
+      <rect x="8" y="36" width="32" height="7" rx="3.5" {...line} fill="#fff" />
+      <path className="a-beat" style={{ transformOrigin: "24px 25px" }} d="M24 29c-5.9-3.8-6.7-7.6-4.6-9.7 2.1-2.1 4.2-.8 4.6 1.3.4-2.1 2.5-3.4 4.6-1.3 2.1 2.1 1.3 5.9-4.6 9.7z" {...line} strokeWidth="2" fill={A} />
+    </>
+  ),
+  // 6A: a gem with two players closing in from each side.
+  gemrace: (
+    <>
+      <g className="a-hop">
+        <path d="M16 13h16l7 9-15 17L9 22z" {...line} fill={A} />
+        <path d="M9 22h30M20 13l-2 9 6 17 6-17-2-9" {...line} />
+      </g>
+      <path className="a-blink" d="M1 36h6M4 33l3 3-3 3" {...line} />
+      <path className="a-blink2" d="M47 36h-6M44 33l-3 3 3 3" {...line} />
+    </>
+  ),
+  // 7A: a gavel that taps its block.
+  gavel: (
+    <>
+      <g className="a-tip" style={{ transformOrigin: "40px 37px" }}>
+        <g transform="rotate(-40 22 16)">
+          <rect x="11" y="10" width="22" height="11" rx="2.5" {...line} fill={A} />
+          <path d="M15 10v11M29 10v11" {...line} />
+        </g>
+        <path d="M25 22l15 15" {...line} />
+      </g>
+      <rect x="6" y="37" width="22" height="6" rx="1.5" {...line} />
+    </>
+  ),
+  // 8B: three overlapping swatches in real skin tones (the one icon that isn't stage-colored).
+  skintones: (
+    <g className="a-spin" style={{ transformOrigin: "24px 25px", animationDuration: "14s" }}>
+      <circle cx="16" cy="18" r="10" {...line} fill="#F1C27D" />
+      <circle cx="32" cy="18" r="10" {...line} fill="#C68642" />
+      <circle cx="24" cy="32" r="10" {...line} fill="#8D5524" />
+    </g>
+  ),
+  // 9: a thought bubble with "…" dots blinking in turn: thinking of a take on the spot.
+  thought: (
+    <>
+      <path d="M13 31a8 8 0 0 1-2-15.7A10 10 0 0 1 28 9a9 9 0 0 1 14 9.5A7 7 0 0 1 37 31z" {...line} fill={A} />
+      <circle className="a-blink" cx="17" cy="21" r="2" fill={S} />
+      <circle className="a-blink2" cx="24" cy="21" r="2" fill={S} />
+      <circle className="a-blink3" cx="31" cy="21" r="2" fill={S} />
+      <circle cx="12" cy="37" r="3" {...line} fill="#fff" />
+      <circle cx="6.5" cy="43" r="1.8" {...line} fill="#fff" />
+    </>
+  ),
 };
 
 // One reusable component: <Icon name="heart" size={56} />

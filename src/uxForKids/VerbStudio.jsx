@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { VERB, STUDIOS, CLOSING } from "./content.js";
 import { Placeholder, Photo } from "./Bits.jsx";
 import { Beat } from "./IntroBeats.jsx";
+import { Icon } from "./Icons.jsx";
 import { useInView, useReducedMotion } from "./hooks.js";
 import { INK, MUTED, ACCENT, FONT } from "./look.js";
 
@@ -156,11 +157,26 @@ function Studio({ studio, isMobile }) {
         <Placeholder height={140} style={{ marginBottom: 40 }}>{studio.stage} copy<br />TODO(Mars): write this in content.js</Placeholder>
       ) : (
         <div style={{ marginBottom: 48 }}>
-          {studio.paragraphs.map((parts, i) => (
-            <p key={i} style={{ margin: "0 0 20px", fontFamily: FONT.body, fontSize: isMobile ? 18 : 21, lineHeight: 1.6, color: INK, maxWidth: "62ch" }}>
-              <RichText parts={parts} />
-            </p>
-          ))}
+          {studio.paragraphs.map((parts, i) => {
+            const icon = studio.icons?.[i];
+            const text = (
+              <p style={{ margin: 0, fontFamily: FONT.body, fontSize: isMobile ? 18 : 21, lineHeight: 1.6, color: INK, maxWidth: "62ch" }}>
+                <RichText parts={parts} />
+              </p>
+            );
+            if (!icon) return <div key={i} style={{ marginBottom: 20 }}>{text}</div>;
+            // Icon in a gutter beside the paragraph on desktop, above it on phones.
+            return (
+              <div
+                key={i}
+                className="is-live"
+                style={{ "--accent": accent, display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 10 : 28, alignItems: "flex-start", marginBottom: isMobile ? 32 : 36 }}
+              >
+                <Icon name={icon} size={isMobile ? 48 : 64} />
+                {text}
+              </div>
+            );
+          })}
         </div>
       )}
 

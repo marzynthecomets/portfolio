@@ -519,6 +519,7 @@ export const STUDIOS = [
     stage: "Pre-operational Stage",
     project: "Little Lingo",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada", // As credited on the deck
+    icons: ["blocks", "twolang", "magnify"], // One per paragraph, in order (drawings in Icons.jsx)
     paragraphs: [
       [
         "We took inspiration from the incredible language-learning and brain development that happens in this stage. It’s like ",
@@ -545,6 +546,7 @@ export const STUDIOS = [
     stage: "Concrete Operational Stage",
     project: "Faerie Charm",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
+    icons: ["bracelet", "scroll", "gemrace"], // One per paragraph, in order (drawings in Icons.jsx)
     paragraphs: [
       [
         "For this stage, we were inspired by the deep friendships and connections kids form, especially young girls. The classic friendship bracelet, braided and traded on the playground. We were also inspired by the magic of growing up and discovering the world. There are many fantasy games for kids, but we wanted to design a game that centered on playing together and supporting one another in solving problems, in this case, mazes.",
@@ -565,6 +567,7 @@ export const STUDIOS = [
     stage: "Formal Operational Stage",
     project: "Hot Take Court",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
+    icons: ["gavel", "skintones", "thought"], // One per paragraph, in order (drawings in Icons.jsx)
     paragraphs: [
       [
         "For this stage, we thought a lot about how teens and pre-teens exist in social groups and how they participate in discourse, having playful arguments about hot takes like “is a hot dog a sandwich?” How do we turn that into a game while still taking into account the social pressures and performance anxiety of this stage? How do we make sure arguments remain civil and pleasant? This game lets players debate their takes and judge them anonymously, but arguments are revealed after the verdict, keeping players accountable. The chat is open text input but with a comprehensive blocklist, with suggested replacements for language that is borderline (ex: savage) to encourage players to be more thoughtful about their language. The game also rewards participation as well as winning outright.",

@@ -18,17 +18,24 @@ import { useReducedMotion, useInView } from "./hooks.js";
 // `loops` = how many times the pen goes around before the curve closes
 // (r ÷ greatest common divisor of R and r). Drawing stops there, so every
 // pattern finishes as a complete flower instead of trailing off.
+// The pen hole (d) is always inside the gear (d < r), like a real spirograph.
 const GEARS = [
-  { R: 96, r: 36, d: 50, loops: 3 },
-  { R: 96, r: 60, d: 40, loops: 5 },
-  { R: 96, r: 40, d: 56, loops: 5 },
-  { R: 96, r: 56, d: 46, loops: 7 },
+  { R: 105, r: 48, d: 34, loops: 16 }, // 35 petals
+  { R: 96, r: 33, d: 26, loops: 11 }, // 32 petals
+  { R: 96, r: 52, d: 30, loops: 13 }, // 24 petals
+  { R: 105, r: 40, d: 32, loops: 8 }, // 21 petals
 ];
+// Dense flowers take many turns, so speed scales with length: any gear finishes
+// in about the same amount of hovering (or ~4 seconds when it draws itself).
+const curveEnd = (g) => 2 * Math.PI * g.loops;
+const HOVER_PX_TO_FINISH = 650; // Pixels of pointer travel to draw a whole flower
+const AUTO_FRAMES_TO_FINISH = 240; // ~4s at 60fps
 // Colored pencil shades, picked to feel like a kid's pencil box.
 const PENCILS = ["#E8505B", "#3B82C4", "#2E9E5B", "#F2A93B", "#8B6CFF"];
 
 export function Spirograph() {
   const canvasRef = useRef(null); // The drawing surface
+  const rigRef = useRef(null); // Overlay: the ring and the gear rolling inside it
   // Pen state lives in a ref, not React state, so drawing never triggers re-renders.
   const state = useRef({ t: 0, last: null, gear: 0, pencil: 0, auto: null, finish: null });
   const [gearIndex, setGearIndex] = useState(0); // Which gear the button label shows
@@ -54,7 +61,7 @@ export function Spirograph() {
     const end = 2 * Math.PI * g.loops; // Where this curve closes
     if (s.t >= end) return; // Already finished
     ctx.strokeStyle = PENCILS[s.pencil];
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.1; // Thin, so dense flowers stay lacy instead of solid
     ctx.globalAlpha = 0.75; // Slightly see-through, like pencil on paper
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -69,7 +76,8 @@ export function Spirograph() {
       ctx.lineTo(x + (Math.random() - 0.5) * 0.7, y + (Math.random() - 0.5) * 0.7);
     }
     ctx.stroke();
-    if (s.t >= end) setDone(true); // Flower complete: the button invites a new gear
+    drawRig();
+    if (s.t >= end) setDone(true); // Flower complete: the rig fades away to show it
   };
 
   // Blank ruled letter paper, sharp on retina screens.
@@ -91,6 +99,62 @@ export function Spirograph() {
     ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(44, SIZE); ctx.stroke();
     state.current.t = 0;
     setDone(false);
+    drawRig();
+  };
+
+  // The plastic ring and the toothed gear, drawn on the overlay at the pen's current spot.
+  // The gear's center circles the ring while the gear spins the other way; the pen sits in one of its holes.
+  const drawRig = () => {
+    const c = rigRef.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (c.width !== SIZE * dpr) { c.width = SIZE * dpr; c.height = SIZE * dpr; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    const s = state.current;
+    const g = GEARS[s.gear];
+    const color = PENCILS[s.pencil];
+    const C = SIZE / 2;
+    const R = g.R * SCALE, r = g.r * SCALE, d = g.d * SCALE, k = (g.R - g.r) * SCALE;
+    // Ring: a translucent band with teeth on its inside edge.
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = "rgba(16,9,76,.07)";
+    ctx.beginPath(); ctx.arc(C, C, R + 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(16,9,76,.22)";
+    ctx.beginPath();
+    for (let i = 0; i < g.R; i++) {
+      const a = (i / g.R) * Math.PI * 2;
+      ctx.moveTo(C + R * Math.cos(a), C + R * Math.sin(a));
+      ctx.lineTo(C + (R + 3) * Math.cos(a), C + (R + 3) * Math.sin(a));
+    }
+    ctx.stroke();
+    // Gear: rolls inside the ring.
+    const cx = C + k * Math.cos(s.t), cy = C + k * Math.sin(s.t);
+    const spin = -((g.R - g.r) / g.r) * s.t; // Rolling without slipping
+    ctx.beginPath();
+    for (let i = 0; i <= g.r * 2; i++) {
+      const a = spin + (i / (g.r * 2)) * Math.PI * 2;
+      const rr = i % 2 ? r - 2.5 : r; // Alternate tooth tip / gap
+      ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.fillStyle = color + "2E"; // Tinted see-through plastic
+    ctx.fill();
+    ctx.strokeStyle = color + "99";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // A row of pen holes, like the real thing, with the pen in the outermost one used.
+    ctx.fillStyle = "#FFFDF6";
+    for (let j = 1; j <= 4; j++) {
+      const hd = (d * j) / 4;
+      if (hd > r - 5) continue;
+      ctx.beginPath(); ctx.arc(cx + hd * Math.cos(spin), cy - hd * Math.sin(-spin), 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    const [px, py] = point(s.t, g);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
   };
 
   useEffect(() => {
@@ -114,7 +178,7 @@ export function Spirograph() {
     if (e.pointerType !== "mouse") return;
     const s = state.current;
     cancelAnimationFrame(s.auto); // Hovering again takes the pen back
-    if (s.last) advance(Math.hypot(e.clientX - s.last[0], e.clientY - s.last[1]) * 0.07);
+    if (s.last) advance(Math.hypot(e.clientX - s.last[0], e.clientY - s.last[1]) * (curveEnd(GEARS[s.gear]) / HOVER_PX_TO_FINISH));
     s.last = [e.clientX, e.clientY];
     finishSoon();
   };
@@ -123,7 +187,7 @@ export function Spirograph() {
     const s = state.current;
     cancelAnimationFrame(s.auto);
     const tick = () => {
-      advance(0.12); // About 7 radians a second at 60fps
+      advance(curveEnd(GEARS[s.gear]) / AUTO_FRAMES_TO_FINISH);
       const g = GEARS[s.gear];
       if (s.t < 2 * Math.PI * g.loops) s.auto = requestAnimationFrame(tick);
     };
@@ -131,50 +195,86 @@ export function Spirograph() {
   };
   const onDown = (e) => { if (e.pointerType !== "mouse") autoDraw(); };
 
-  // Swap to the next gear and pencil, and start a fresh sheet.
-  const newGear = () => {
+  // Pick a gear (each has its own pencil color) and start a fresh sheet.
+  const pickGear = (i) => {
     const s = state.current;
     cancelAnimationFrame(s.auto);
     clearTimeout(s.finish);
-    s.gear = (s.gear + 1) % GEARS.length;
-    s.pencil = (s.pencil + 1) % PENCILS.length;
-    setGearIndex(s.gear);
+    s.gear = i;
+    s.pencil = i % PENCILS.length;
+    setGearIndex(i);
     resetPaper();
   };
 
   return (
     <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-      <canvas
-        ref={canvasRef}
-        width={SIZE}
-        height={SIZE}
-        onPointerMove={onMove}
-        onPointerLeave={onLeave}
-        onPointerDown={onDown}
-        // Keyboard: focus the letter and press space, Enter or an arrow to draw.
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); cancelAnimationFrame(state.current.auto); advance(1); finishSoon(); }
-        }}
-        role="img"
-        aria-label="Lined letter paper. Hover over it, tap it, or press space to draw a spirograph."
-        style={{
-          width: SIZE,
-          height: SIZE,
-          maxWidth: "100%",
-          aspectRatio: "1 / 1", // Stays square when squeezed on small phones
-          borderRadius: 4,
-          boxShadow: "0 1px 2px rgba(16,9,76,.12), 0 12px 32px rgba(16,9,76,.10)",
-          cursor: "crosshair",
-          touchAction: "pan-y", // Fingers can still scroll the page past it
-          transform: "rotate(-2deg)", // A letter lying a little crooked on the desk
-        }}
-      />
-      <figcaption style={{ display: "flex", gap: 12, alignItems: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>
-        <span>Hover to draw</span>
-        <button type="button" onClick={newGear} style={{ ...smallButton, ...(done ? { background: PENCILS[(state.current.pencil + 1) % PENCILS.length], color: "#fff", borderColor: "transparent" } : null) }}>
-          New gear ({gearIndex + 1}/{GEARS.length})
-        </button>
+      {/* Paper and rig tilt together, like a letter lying a little crooked on the desk */}
+      <div style={{ position: "relative", width: SIZE, maxWidth: "100%", aspectRatio: "1 / 1", transform: "rotate(-2deg)" }}>
+        <canvas
+          ref={canvasRef}
+          width={SIZE}
+          height={SIZE}
+          onPointerMove={onMove}
+          onPointerLeave={onLeave}
+          onPointerDown={onDown}
+          // Keyboard: focus the letter and press space, Enter or an arrow to draw.
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if ([" ", "ArrowRight", "ArrowDown", "Enter"].includes(e.key)) { e.preventDefault(); cancelAnimationFrame(state.current.auto); advance(curveEnd(GEARS[state.current.gear]) / 40); finishSoon(); }
+          }}
+          role="img"
+          aria-label="Lined letter paper with a spirograph ring. Pick a gear, then hover over the paper, tap it, or press space to draw."
+          style={{
+            width: SIZE,
+            height: SIZE,
+            maxWidth: "100%",
+            aspectRatio: "1 / 1", // Stays square when squeezed on small phones
+            borderRadius: 4,
+            boxShadow: "0 1px 2px rgba(16,9,76,.12), 0 12px 32px rgba(16,9,76,.10)",
+            cursor: "crosshair",
+            touchAction: "pan-y", // Fingers can still scroll the page past it
+          }}
+        />
+        <canvas
+          ref={rigRef}
+          aria-hidden="true"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", opacity: done ? 0 : 1, transition: "opacity 600ms ease" }}
+        />
+      </div>
+      <figcaption style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center", fontFamily: FONT.mono, fontSize: 13, color: MUTED }}>
+        <div role="radiogroup" aria-label="Gears" style={{ display: "flex", gap: 14, alignItems: "flex-end" }}>
+          {GEARS.map((g, i) => {
+            const on = gearIndex === i;
+            const c = PENCILS[i % PENCILS.length];
+            const rad = 10 + g.r * 0.3; // Bigger gear, bigger button
+            const teeth = Math.round(g.r / 2.5);
+            let path = "";
+            for (let j = 0; j <= teeth * 2; j++) {
+              const a = (j / (teeth * 2)) * Math.PI * 2;
+              const rr = j % 2 ? rad - 3 : rad;
+              path += `${j ? "L" : "M"}${(rad + 2 + rr * Math.cos(a)).toFixed(1)} ${(rad + 2 + rr * Math.sin(a)).toFixed(1)}`;
+            }
+            return (
+              <button
+                key={i}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={`${g.r}-tooth gear`}
+                onClick={() => pickGear(i)}
+                style={{ border: "none", background: "none", padding: 2, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: on ? INK : MUTED, font: "inherit", fontSize: 11 }}
+              >
+                <svg width={(rad + 2) * 2} height={(rad + 2) * 2} aria-hidden="true" style={{ transition: "transform 200ms", transform: on ? "rotate(20deg) scale(1.08)" : "none" }}>
+                  <path d={path + "Z"} fill={on ? c : c + "33"} stroke={c} strokeWidth="1.2" strokeLinejoin="round" />
+                  <circle cx={rad + 2} cy={rad + 2} r={rad * 0.22} fill="#FFFDF6" />
+                  <circle cx={rad + 2 + rad * 0.55} cy={rad + 2} r="2" fill="#FFFDF6" />
+                </svg>
+                {g.r}
+              </button>
+            );
+          })}
+        </div>
+        <span>Pick a gear, then hover to draw</span>
       </figcaption>
     </figure>
   );

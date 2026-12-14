@@ -561,7 +561,18 @@ export const STUDIOS = [
     stage: "Formal Operational Stage",
     project: "Hot Take Court",
     team: "Alaa Shihab, Debodyuti Biswas, Mars Nevada",
-    paragraphs: [], // TODO(Mars): your Formal Op copy
+    paragraphs: [
+      [
+        "For this stage, we thought a lot about how teens and pre-teens exist in social groups and how they participate in discourse, having playful arguments about hot takes like “is a hot dog a sandwich?” How do we turn that into a game while still taking into account the social pressures and performance anxiety of this stage? How do we make sure arguments remain civil and pleasant? This game lets players debate their takes and judge them anonymously, but arguments are revealed after the verdict, keeping players accountable. The chat is open text input but with a comprehensive blocklist, with suggested replacements for language that is borderline (ex: savage) to encourage players to be more thoughtful about their language. The game also rewards participation as well as winning outright.",
+      ],
+      [
+        "Since in this stage, self-expression visually is important, we spent a lot of time building out inclusive hairstyles, skin and hair colors, and outfits and accessories. None of which are gated behind real world currency microtransactions.",
+      ],
+      [
+        { bold: "What I learned:" },
+        " The moment of unmasking during playtesting was meant to be fun and surprising, but users had not noticed the renaming aspect of the game. Users enjoyed the gameplay but felt pressured to come up with a hot take on the spot, prompting us to think about adding a randomizer button to help prompt users. They also spent much more time than expected on the avatar customization stage, delighting in the process, commenting on their joy at being represented.",
+      ],
+    ],
     embed: { url: "https://hot-take-court-khaki.vercel.app", frame: "phone", title: "Hot Take Court" },
   },
 ];

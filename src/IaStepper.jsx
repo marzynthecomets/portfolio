@@ -1,6 +1,6 @@
 // The information architecture stepper on the Nutrition Source case study.
-// Same pattern as "The Process" on FranksRooms: labels over circles, a card,
-// then previous / next buttons. Each step plays one short silent clip.
+// Same pattern as "The Process" on FranksRooms: labels over circles, then a card
+// with the clip, its text, and the previous / pause / next buttons. Each step plays one short silent clip.
 import { useEffect, useRef, useState } from "react";
 import { C, F, DM_SANS_OPSZ, usePrefersReducedMotion } from "./tnsShared.jsx";
 import { tsSize, tsLead } from "./typeScale.js";
@@ -14,7 +14,7 @@ const CLIPS = "/tns/v2/ia"; // folder holding step-1.mp4 … step-6.mp4, plus a 
 // To change the copy, edit the second string. The order here matches the clip numbers.
 const STEPS = [
   ["Where we were", // step-1
-    "The header had just four links, so most of the site's content was out of sight. Everything else lived in a long, flat menu you only reached by scrolling or clicking deeper."],
+    "The header had just four links, so most of the site’s content was out of sight. Everything else lived in a long, flat menu you only reached by scrolling or clicking deeper."],
   ["How we got there", // step-2
     "Participants sorted page titles into groups, which gave us six clusters. A pilot with 3 people and an official study with 6 then tested whether people could find things."],
   ["What moved", // step-3
@@ -140,30 +140,33 @@ export default function IaStepper({ isMobile }) {
           aria-label={`Animation, step ${step + 1}: ${STEPS[step][0]}`}
           style={{ display: "block", width: "100%", aspectRatio: "16 / 9", background: C.sand50 }}
         />
-        {/* All six texts share one grid cell, so the card keeps one height and nothing jumps.
-            aria-live reads the new text out when the step changes. */}
-        <div aria-live="polite" style={{ display: "grid", borderTop: `0.5px solid ${C.navy}`, padding: isMobile ? "20px" : "28px 60px 32px" }}>
-          {STEPS.map(([label, copy], k) => (
-            <div key={label} aria-hidden={k !== step} style={{ gridArea: "1 / 1", visibility: k === step ? "visible" : "hidden", display: "flex", flexDirection: "column", gap: 10 }}>
-              {/* Phones only: on desktop the title already shows over the circle and in the clip */}
-              {isMobile && <h3 style={{ ...mono, fontSize: tsSize("h3"), lineHeight: tsLead("h3"), letterSpacing: "0.1em" }}>{k + 1}. {label}</h3>}
-              <p style={{ margin: 0, fontFamily: F.sans, color: C.navy, fontSize: tsSize(isMobile ? "medium" : "body"), lineHeight: 1.4, maxWidth: "44.5rem", textWrap: "pretty", ...DM_SANS_OPSZ }}>{copy}</p>
+        {/* Bottom strip of the card: text on the left, controls on the right (stacked on phones) */}
+        <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: "center", gap: isMobile ? 20 : 48, borderTop: `0.5px solid ${C.navy}`, padding: isMobile ? "20px" : "28px 48px 28px 60px" }}>
+          {/* All six texts share one grid cell, so the card keeps one height and nothing jumps.
+              aria-live reads the new text out when the step changes. */}
+          <div aria-live="polite" style={{ display: "grid", flex: isMobile ? "none" : "1 1 0", minWidth: 0 }}>
+            {STEPS.map(([label, copy], k) => (
+              <div key={label} aria-hidden={k !== step} style={{ gridArea: "1 / 1", visibility: k === step ? "visible" : "hidden", display: "flex", flexDirection: "column", gap: 10 }}>
+                {/* Phones only: on desktop the title already shows over the circle and in the clip */}
+                {isMobile && <h3 style={{ ...mono, fontSize: tsSize("h3"), lineHeight: tsLead("h3"), letterSpacing: "0.1em" }}>{k + 1}. {label}</h3>}
+                <p style={{ margin: 0, fontFamily: F.sans, color: C.navy, fontSize: tsSize(isMobile ? "medium" : "body"), lineHeight: 1.4, maxWidth: "44.5rem", textWrap: "pretty", ...DM_SANS_OPSZ }}>{copy}</p>
+              </div>
+            ))}
+          </div>
+          {/* Previous, play / pause / replay, next. The ends are dimmed and switched off.
+              flex: "none" keeps them full size, so the text takes whatever room is left. */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, flex: "none" }}>
+            <div style={{ display: "flex", gap: 22.5 }}>
+              {round("Previous step", "arrow-prev", () => go(step - 1), { off: step === 0 })}
+              {round(playing ? "Pause" : ended ? "Replay" : "Play", `btn-${playing ? "pause" : ended ? "replay" : "play"}`, toggle)}
+              {/* the "next" artwork is the "prev" one mirrored, so flip it back */}
+              {round("Next step", "arrow-next", () => go(step + 1), { off: step === last, flip: true })}
             </div>
-          ))}
+            <button type="button" className="ia-btn" onClick={fullScreen} style={{ ...bare, ...mono, fontSize: 14, letterSpacing: "0.1em", textDecoration: "underline", textUnderlineOffset: 4, padding: "6px 4px" }}>
+              View full screen
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Previous, play / pause / replay, next. The ends are dimmed and switched off. */}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-        <div style={{ display: "flex", gap: 22.5 }}>
-          {round("Previous step", "arrow-prev", () => go(step - 1), { off: step === 0 })}
-          {round(playing ? "Pause" : ended ? "Replay" : "Play", `btn-${playing ? "pause" : ended ? "replay" : "play"}`, toggle)}
-          {/* the "next" artwork is the "prev" one mirrored, so flip it back */}
-          {round("Next step", "arrow-next", () => go(step + 1), { off: step === last, flip: true })}
-        </div>
-        <button type="button" className="ia-btn" onClick={fullScreen} style={{ ...bare, ...mono, fontSize: 14, letterSpacing: "0.1em", textDecoration: "underline", textUnderlineOffset: 4, padding: "6px 4px" }}>
-          View full screen
-        </button>
       </div>
     </div>
   );

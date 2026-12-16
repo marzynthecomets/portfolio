@@ -1,35 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { C, F, DM_SANS_OPSZ } from "./tnsShared.jsx";
 
-// Site-wide nav: "MARS NEVADA" on the left, the practice areas on the right.
-// "Design" and "Health Research" each open a dropdown of pages.
+// Site-wide nav: "MARS NEVADA" on the left, three dropdown menus on the right:
+// "UX & Curiosity & Research". Each one opens a list of pages.
 
+// Each page below has three parts:
+//   route = the page's internal name, used to bold the page you're on
+//   label = the text people see in the menu
+//   href  = the address the link goes to
+// To reorder a menu, move its lines up or down. To move a page to another
+// menu, cut its line and paste it into that list. Links keep working either way.
+
+// UX: full case studies, strongest first.
 export const CASE_STUDIES = [
-  { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" },
-  { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" },
-  { route: "nebo", label: "Nebo", href: "#/nebo" },
-  { route: "data-viz", label: "Death: A Data Poem", href: "#/data-viz" }, // Menu text for the data poem page (route stays data-viz so old links work)
+  { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" }, // Leads the menu: the full UX case study
+  { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" }, // The health case study
 ];
-export const RESEARCH = [
-  { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" },
-  { route: "queering-intake-forms", label: "Queering Intake Form Design", href: "#/queering-intake-forms" },
-];
-// Curiosity Corner: class reflections and experiments.
+// Curiosity: class reflections, experiments and playful builds.
 export const CURIOSITY = [
-  { route: "ux-for-kids", label: "Design for Kids", href: "#/ux-for-kids" },
+  { route: "ux-for-kids", label: "Design for Kids", href: "#/ux-for-kids" }, // UX for Kids reflection
+  { route: "data-viz", label: "Death: A Data Poem", href: "#/data-viz" }, // Moved here from Design (route stays data-viz so old links work)
+  { route: "nebo", label: "Nebo: A Chatbot", href: "#/nebo" }, // Kids' science chatbot (moved here from Design)
 ];
+// Research: papers and essays.
+export const RESEARCH = [
+  { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" }, // Seminar paper
+  { route: "queering-intake-forms", label: "Queering Intake Form Design", href: "#/queering-intake-forms" }, // Essay
+];
+// The menus, in the order they appear. Desktop and mobile both read this list,
+// so changing the order or a label here updates both.
 const MENUS = [
-  { label: "Design", items: CASE_STUDIES },
-  { label: "Health Research", items: RESEARCH },
-  { label: "Curiosity Corner", items: CURIOSITY },
+  { label: "UX", items: CASE_STUDIES }, // First
+  { label: "Curiosity", items: CURIOSITY }, // Second
+  { label: "Research", items: RESEARCH }, // Last
 ];
+
+// Desktop dropdown look. The panel reads as a tab pulled down out of the lime bar.
+const NAV_PAD_BOTTOM = 28; // Space under the nav words; the panel starts right below it
+const PANEL_PAD_X = 20; // Space on each side of the links inside the panel
+// Solid lime (same as the bar) for the top 46%, then fading to yellow at the bottom
+const PANEL_FADE = `linear-gradient(to bottom, ${C.lime100} 46%, #FFFB38 100%)`;
 
 // Text that turns bold without moving anything around it: an invisible bold
 // copy is stacked in the same grid cell, so the box is always bold-width.
-function NoShiftBold({ bold, children }) {
+// weight = how heavy the text is when it is NOT bold (400 regular, 500 medium).
+function NoShiftBold({ bold, weight = 400, children }) {
   return (
     <span style={{ display: "inline-grid" }}>
-      <span style={{ gridArea: "1 / 1", fontWeight: bold ? 700 : 400 }}>{children}</span>
+      <span style={{ gridArea: "1 / 1", fontWeight: bold ? 700 : weight }}>{children}</span>
       <span aria-hidden="true" style={{ gridArea: "1 / 1", fontWeight: 700, visibility: "hidden" }}>
         {children}
       </span>
@@ -75,16 +93,24 @@ function NavMenu({ label, items, current, textStyle, align = "left" }) {
         <NoShiftBold bold={open || items.some((cs) => cs.route === current)}>{label}</NoShiftBold>
       </button>
       {open && (
-        <span style={{ position: "absolute", top: "100%", [align]: 0, paddingTop: 10, zIndex: 40 }}>
+        // Outer box: sets the position. Its see-through top padding covers the gap
+        // between the word and the panel, so the menu stays open as the mouse moves down.
+        <span
+          style={{
+            position: "absolute", // Float over the page instead of pushing it down
+            top: "100%", // Start at the bottom of the nav word
+            [align]: -PANEL_PAD_X, // Shift out by the side padding so the links line up with the word
+            paddingTop: NAV_PAD_BOTTOM, // Reach the bottom edge of the lime bar
+            zIndex: 40, // Sit on top of the page content
+          }}
+        >
+          {/* Inner box: the visible panel. Square corners, no border or shadow */}
           <span
             style={{
-              display: "flex",
-              flexDirection: "column",
-              background: C.sand50,
-              border: `1px solid ${C.navy}`,
-              borderRadius: 8,
-              padding: "8px 0",
-              boxShadow: "0 8px 24px rgba(16,9,76,0.12)",
+              display: "flex", // Stack the links...
+              flexDirection: "column", // ...top to bottom
+              background: PANEL_FADE, // Lime fading to yellow
+              padding: "4px 0 8px", // A little room above and below the links
             }}
           >
             {items.map((cs) => {
@@ -107,11 +133,11 @@ function NavMenu({ label, items, current, textStyle, align = "left" }) {
                     ...DM_SANS_OPSZ,
                     fontSize: 20,
                     textDecoration: "none",
-                    padding: "10px 20px",
+                    padding: `10px ${PANEL_PAD_X}px`, // Same side padding the panel is shifted by
                     whiteSpace: "nowrap",
                   }}
                 >
-                  <NoShiftBold bold={active || hover === cs.route}>{cs.label}</NoShiftBold>
+                  <NoShiftBold bold={active || hover === cs.route} weight={500}>{cs.label}</NoShiftBold>
                 </a>
               );
             })}
@@ -229,7 +255,7 @@ export default function SiteNav({ isMobile, current }) {
         display: "flex",
         alignItems: isMobile ? "center" : "flex-end",
         gap: 10,
-        padding: isMobile ? "18px 20px" : "28px 64px",
+        padding: isMobile ? "18px 20px" : `28px 64px ${NAV_PAD_BOTTOM}px`, // Desktop bottom space is shared with the dropdown
         width: "100%",
         boxSizing: "border-box",
       }}
@@ -241,12 +267,22 @@ export default function SiteNav({ isMobile, current }) {
         <MobileMenu current={current} />
       ) : (
         <div style={{ ...plex, display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end", alignItems: "baseline" }}>
-          <NavMenu label="Design" items={CASE_STUDIES} current={current} textStyle={plex} />
-          <span aria-hidden="true">&amp;</span>
-          <NavMenu label="Health Research" items={RESEARCH} current={current} textStyle={plex} />
-          <span aria-hidden="true">&amp;</span>
-          {/* Last menu sits against the right edge, so its dropdown opens leftward */}
-          <NavMenu label="Curiosity Corner" items={CURIOSITY} current={current} textStyle={plex} align="right" />
+          {/* Draw one dropdown per entry in MENUS; i is its position (0, 1, 2) */}
+          {MENUS.map((menu, i) => (
+            // Fragment groups the "&" and the menu without adding an extra box
+            <Fragment key={menu.label}>
+              {/* Put an "&" before every menu except the first; hidden from screen readers */}
+              {i > 0 && <span aria-hidden="true">&amp;</span>}
+              <NavMenu
+                label={menu.label} // The word shown in the nav
+                items={menu.items} // The pages in its dropdown
+                current={current} // The page you're on, so it can be bolded
+                textStyle={plex} // The all-caps DM Mono style
+                // The last menu sits against the right edge, so its dropdown opens leftward
+                align={i === MENUS.length - 1 ? "right" : "left"}
+              />
+            </Fragment>
+          ))}
         </div>
       )}
     </nav>

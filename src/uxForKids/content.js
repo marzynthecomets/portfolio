@@ -26,7 +26,7 @@
 export const PAGE = {
   // TODO(Mars): page title. This also shows as the nav label and browser tab.
   title: "Designing for Kids? Not Child’s Play",
-  eyebrow: "Curiosity Corner", // Small label above the title
+  eyebrow: "Curiosity", // Small label above the title
 };
 
 // ---------------------------------------------------------------------------

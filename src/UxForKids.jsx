@@ -1,4 +1,4 @@
-// UX for Kids Reflection (#/ux-for-kids), under Curiosity Corner in the nav.
+// UX for Kids Reflection (#/ux-for-kids), under Curiosity in the nav.
 // Mars's interactive reflection for UX Design for Kids (Pratt, Fall 2026).
 //
 // The page is assembled from pieces in src/uxForKids/:

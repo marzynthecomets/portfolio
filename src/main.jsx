@@ -5,7 +5,7 @@ import NutritionSourceCaseStudyV2 from "./NutritionSourceCaseStudyV2.jsx";
 import QueeringIntakeForms from "./QueeringIntakeForms.jsx";
 import RsvInfodemics from "./RsvInfodemics.jsx";
 import FranksroomsCaseStudy from "./FranksroomsCaseStudy.jsx";
-import UxForKids from "./UxForKids.jsx"; // Curiosity Corner: UX for Kids reflection
+import UxForKids from "./UxForKids.jsx"; // Curiosity: UX for Kids reflection
 // Loaded only when someone opens #/data-viz, so Plot and D3 (~300 KB)
 // don't slow down the other pages.
 const DataViz = lazy(() => import("./DataViz.jsx"));

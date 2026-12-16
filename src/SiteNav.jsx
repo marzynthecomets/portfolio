@@ -1,27 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { C, F, DM_SANS_OPSZ } from "./tnsShared.jsx";
 
-// Site-wide nav: "MARS NEVADA" on the left, the practice areas on the right.
-// "Design" and "Health Research" each open a dropdown of pages.
+// Site-wide nav: "MARS NEVADA" on the left, three dropdown menus on the right:
+// "UX & Curiosity & Research". Each one opens a list of pages.
 
+// Each page below has three parts:
+//   route = the page's internal name, used to bold the page you're on
+//   label = the text people see in the menu
+//   href  = the address the link goes to
+// To reorder a menu, move its lines up or down. To move a page to another
+// menu, cut its line and paste it into that list. Links keep working either way.
+
+// UX: full case studies, strongest first.
 export const CASE_STUDIES = [
-  { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" },
-  { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" },
-  { route: "nebo", label: "Nebo", href: "#/nebo" },
-  { route: "data-viz", label: "Death: A Data Poem", href: "#/data-viz" }, // Menu text for the data poem page (route stays data-viz so old links work)
+  { route: "franksrooms", label: "FranksRooms", href: "#/franksrooms" }, // Leads the menu: the full UX case study
+  { route: "nutrition-source", label: "The Nutrition Source", href: "#/nutrition-source" }, // The health case study
 ];
-export const RESEARCH = [
-  { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" },
-  { route: "queering-intake-forms", label: "Queering Intake Form Design", href: "#/queering-intake-forms" },
-];
-// Curiosity Corner: class reflections and experiments.
+// Curiosity: class reflections, experiments and playful builds.
 export const CURIOSITY = [
-  { route: "ux-for-kids", label: "Design for Kids", href: "#/ux-for-kids" },
+  { route: "ux-for-kids", label: "Design for Kids", href: "#/ux-for-kids" }, // UX for Kids reflection
+  { route: "data-viz", label: "Death: A Data Poem", href: "#/data-viz" }, // Moved here from Design (route stays data-viz so old links work)
+  { route: "nebo", label: "Nebo", href: "#/nebo" }, // Kids' science chatbot (moved here from Design)
 ];
+// Research: papers and essays.
+export const RESEARCH = [
+  { route: "rsv-infodemics", label: "When #RSV Goes Viral", href: "#/rsv-infodemics" }, // Seminar paper
+  { route: "queering-intake-forms", label: "Queering Intake Form Design", href: "#/queering-intake-forms" }, // Essay
+];
+// The menus, in the order they appear. Desktop and mobile both read this list,
+// so changing the order or a label here updates both.
 const MENUS = [
-  { label: "Design", items: CASE_STUDIES },
-  { label: "Health Research", items: RESEARCH },
-  { label: "Curiosity Corner", items: CURIOSITY },
+  { label: "UX", items: CASE_STUDIES }, // First
+  { label: "Curiosity", items: CURIOSITY }, // Second
+  { label: "Research", items: RESEARCH }, // Last
 ];
 
 // Text that turns bold without moving anything around it: an invisible bold
@@ -241,12 +252,22 @@ export default function SiteNav({ isMobile, current }) {
         <MobileMenu current={current} />
       ) : (
         <div style={{ ...plex, display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end", alignItems: "baseline" }}>
-          <NavMenu label="Design" items={CASE_STUDIES} current={current} textStyle={plex} />
-          <span aria-hidden="true">&amp;</span>
-          <NavMenu label="Health Research" items={RESEARCH} current={current} textStyle={plex} />
-          <span aria-hidden="true">&amp;</span>
-          {/* Last menu sits against the right edge, so its dropdown opens leftward */}
-          <NavMenu label="Curiosity Corner" items={CURIOSITY} current={current} textStyle={plex} align="right" />
+          {/* Draw one dropdown per entry in MENUS; i is its position (0, 1, 2) */}
+          {MENUS.map((menu, i) => (
+            // Fragment groups the "&" and the menu without adding an extra box
+            <Fragment key={menu.label}>
+              {/* Put an "&" before every menu except the first; hidden from screen readers */}
+              {i > 0 && <span aria-hidden="true">&amp;</span>}
+              <NavMenu
+                label={menu.label} // The word shown in the nav
+                items={menu.items} // The pages in its dropdown
+                current={current} // The page you're on, so it can be bolded
+                textStyle={plex} // The all-caps DM Mono style
+                // The last menu sits against the right edge, so its dropdown opens leftward
+                align={i === MENUS.length - 1 ? "right" : "left"}
+              />
+            </Fragment>
+          ))}
         </div>
       )}
     </nav>

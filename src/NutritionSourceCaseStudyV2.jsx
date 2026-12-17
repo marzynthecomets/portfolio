@@ -8,6 +8,7 @@ import HepRedesign from "./HepRedesign.jsx";
 import HomepageRedesign from "./HomepageRedesign.jsx";
 import RecipesRedesign from "./RecipesRedesign.jsx";
 import SiteNav from "./SiteNav.jsx";
+import IaStepper from "./IaStepper.jsx"; // the "How the navigation changed" stepper
 
 // Reskinned Nutrition Source case study.
 // Source: Figma file "wippy", frame New_NutritionSource_CaseStudy (node 1:21).
@@ -849,7 +850,6 @@ function RecipeRedesign({ isMobile }) {
 
 /* ---------- Information architecture ---------- */
 function InformationArchitecture({ isMobile }) {
-  const reduced = usePrefersReducedMotion();
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: isMobile ? 32 : 48, alignItems: "center", padding: isMobile ? "0 0 48px" : "0 0 80px" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center", textAlign: "center", padding: isMobile ? "0 20px" : 0, maxWidth: 1042 }}>
@@ -860,18 +860,8 @@ function InformationArchitecture({ isMobile }) {
         </h2>
       </div>
       <div style={{ width: "100%", maxWidth: 1042, boxSizing: "border-box", padding: isMobile ? "0 20px" : 0 }}>
-        <video
-          src="/tns/v2/ia-changes.mp4"
-          poster="/tns/v2/ia-changes-poster.jpg"
-          controls
-          muted
-          loop
-          playsInline
-          autoPlay={!reduced}
-          preload="metadata"
-          aria-label="Animation: restructuring The Nutrition Source navigation after card sorting and tree testing"
-          style={{ display: "block", width: "100%", aspectRatio: "16 / 9", background: C.sand50, border: "1px solid rgba(16,9,76,0.15)", borderRadius: 4 }}
-        />
+        {/* Six-step walkthrough of the nav changes; its text and clips live in IaStepper.jsx */}
+        <IaStepper isMobile={isMobile} />
       </div>
     </section>
   );
